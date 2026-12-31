@@ -2,9 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.2.0 (not published yet)
+## 0.2.0 (2026-12-31)
 
 - Windows installer, `Pipa-Setup.exe`: Start menu, optional desktop shortcut and a proper uninstall that asks before erasing the history. The zip stays as the portable version.
+- README logo readable in any GitHub theme.
 
 ## 0.1.0 (2026-12-31)
 
