@@ -10,8 +10,8 @@ import type { PageProps } from "./Board";
 
 interface Row { tv: string; id: string; name: string; choice?: Choice; ms: number }
 
-export function RulesPage({ p }: PageProps) {
-  const channels = useMemo(() => rowsOf(p), [p.past, p.settings]);
+export function RulesPage({ p, shell }: PageProps) {
+  const channels = useMemo(() => rowsOf(p, shell.tv), [p.past, p.settings, shell.tv]);
   const videos = p.settings.videos;
   const [what, setWhat] = useState("canais");
   return (
@@ -28,11 +28,13 @@ export function RulesPage({ p }: PageProps) {
   );
 }
 
-/** Channels with a rule first, then the others, from most to least watched. */
-function rowsOf(p: Pipa): Row[] {
-  const time = new Map(byChannel(p.past ?? []).map((c) => [c.id, c.ms]));
-  const ruled = [...p.settings.choices].sort((a, b) => a.channel.localeCompare(b.channel, "pt-BR"));
-  const free = distinct(only(p.past ?? [], "", ""), (e) => e.channel_id).filter((e) => e.channel_id && !ruled.some((c) => c.channel_id === e.channel_id));
+/** Channels with a rule first, then the others, from most to least watched. With a TV
+    picked, only what holds or was seen there. */
+function rowsOf(p: Pipa, tv: string): Row[] {
+  const seen = only(p.past ?? [], tv, "");
+  const time = new Map(byChannel(seen).map((c) => [c.id, c.ms]));
+  const ruled = p.settings.choices.filter((c) => !tv || !c.tv || c.tv === tv).sort((a, b) => a.channel.localeCompare(b.channel, "pt-BR"));
+  const free = distinct(seen, (e) => e.channel_id).filter((e) => e.channel_id && !ruled.some((c) => c.channel_id === e.channel_id));
   return [
     ...ruled.map((c) => ({ tv: c.tv, id: c.channel_id, name: c.channel, choice: c, ms: time.get(c.channel_id) ?? 0 })),
     ...free.map((e) => ({ tv: "", id: e.channel_id, name: e.channel, ms: time.get(e.channel_id) ?? 0 })).sort((a, b) => b.ms - a.ms),

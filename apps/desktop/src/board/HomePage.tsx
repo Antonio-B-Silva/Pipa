@@ -27,7 +27,7 @@ export function HomePage({ p, shell, open }: PageProps) {
   const { beat } = p;
 
   return (
-    <PageLayout name="Início" about={new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} controls={<Filters p={p} shell={shell} days />}>
+    <PageLayout name="Início" about={new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} controls={<Filters shell={shell} days />}>
 
       <Section name={beat ? `Na TV ${beat.tv}` : "Agora"} aside={<Badge variant={BADGE[TV[p.state].tone]}>{p.main && !beat ? `${p.main}: ${midway(p.state)}` : TV[p.state].label}</Badge>}>
         {beat ? <NowPlaying key={beat.tv} p={p} beat={beat} wide onSwap={() => { const e = p.past?.filter((o) => o.tv === beat.tv && o.video_id === beat.video_id).at(-1); if (e) open(e, true); }} /> : <NoVideo p={p} />}

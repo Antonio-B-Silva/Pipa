@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "Rabiola's scenes: played live by the app and filmed for the docs",
   "type": "module",
-  "exports": "./src/Welcome.tsx",
+  "exports": "./src/index.ts",
   "scripts": {
     "check": "tsc -p .",
     "studio": "remotion studio film/index.ts",

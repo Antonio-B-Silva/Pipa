@@ -2,7 +2,7 @@
 
 1. Download `Pipa-Setup.exe` from the [stable version](https://github.com/Antonio-B-Silva/Pipa/releases/latest).
 2. Open it and follow the steps. It installs for your user only and does not ask for an administrator.
-3. Open Pipa from the Start menu. Rabiola shows the first steps: appearance, TV, filter and startup.
+3. Open Pipa from the Start menu. Rabiola shows the [first steps](Instructions.md#the-first-time).
 
 The program is not digitally signed yet, and Windows may warn you. Compare its SHA-256 with the `SHA256SUMS.txt` of the same version before going on.
 

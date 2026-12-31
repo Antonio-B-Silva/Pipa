@@ -28,7 +28,7 @@ export function TvPage({ p, tv }: PageProps & { tv: string }) {
       )}
       <Grid>
         <Section name="Filtro" about={master ? "Fica guardado e volta a valer quando a chave geral desligar." : "O que o Pipa faz quando um vídeo começa."}>
-          <ModePicker label={`Filtro da TV ${tv}`} value={ownMode(p.settings, tv)} onChange={(m) => p.mode(tv, m)} />
+          <ModePicker label={`Filtro da TV ${tv}`} value={ownMode(p.settings, tv)} onChange={(m) => p.mode([tv], m)} />
         </Section>
         <Section name="Conexão" about={TV[state].text || beat?.title}>
           <Setting name="Estado"><Value>{TV[state].label}</Value></Setting>
@@ -92,7 +92,7 @@ function Unlink({ tv }: { tv: string }) {
         </AlertDialog.Header>
         <AlertDialog.Footer>
           <AlertDialog.Cancel>Manter</AlertDialog.Cancel>
-          <Button variant="destructive" onClick={() => { window.pipa.ask({ act: "unlink", tv }); go("tvs"); }}>Desvincular</Button>
+          <Button variant="destructive" onClick={() => { window.pipa.ask({ act: "unlink", tv }); window.pipa.save({ page: "tvs", sub: "", tv: "" }); }}>Desvincular</Button>
         </AlertDialog.Footer>
       </AlertDialog.Content>
     </AlertDialog.Root>

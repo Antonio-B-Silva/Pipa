@@ -28,6 +28,4 @@ To keep your own data out of it, point `PIPA_HOME` to a test folder.
 | --- | --- | --- |
 | `tests.yml` | Every change | Checks and tests both parts |
 | `release.yml` | `v*` tag on `main` | Tests, packs and publishes the stable version |
-| `wiki.yml` | Change in `docs/wiki` on `main` | Copies it to the Wiki tab |
-
-The Wiki tab needs a first page created on the site before the first copy.
+| `wiki.yml` | Change in `docs/wiki` or `CHANGELOG.md` on `main` | Copies them to the Wiki tab |

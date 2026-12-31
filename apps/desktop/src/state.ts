@@ -28,6 +28,8 @@ export const titleOf = (v: { title: string }) => v.title || "Vídeo sem título"
 /** Pages under TVs that are not a TV: linking one, and allowing the remote of one. */
 export const ADD = "+";
 export const allowSub = (tv: string) => `${ADD}${tv}`;
+/** The TV the board is about: the one whose page is open or the one picked in the sidebar. */
+export const tvOf = (s: Prefs) => (s.page === "tvs" && s.sub && !s.sub.startsWith(ADD) ? s.sub : s.tv);
 export const go = (page: Page, sub = "") => window.pipa.save({ page, sub });
 
 export interface Order { act: string; tv?: string; for_kids?: boolean; video_id?: string; title?: string; channel?: string; channel_id?: string; mode?: string; code?: string; ip?: string }
@@ -35,7 +37,7 @@ export interface Order { act: string; tv?: string; for_kids?: boolean; video_id?
 declare global {
   interface Window {
     pipa: {
-      onLine(fn: (l: Line) => void): () => void; onShell(fn: (s: Shell) => void): () => void; ready(): void; news(): void; ask(o: Order): void;
+      onLine(fn: (l: Line) => void): () => void; onShell(fn: (s: Shell) => void): () => void; ready(): void; /** The first screen is complete: the window can appear. */ drawn(): void; news(): void; ask(o: Order): void;
       save(change: Partial<Prefs>): void; autostart(on: boolean): void; board(): void; leave(): void; stay(): void; quit(): void;
       hide(): void; hidden(): void; size(w: number, h: number): void; grab(): void; drop(): void; look(): void; update(): void; tip(text: string): void;
       scan(): Promise<FoundTv[] | null>; /** True when YouTube is open there: a `linked` line comes next. */ join(tv: string, ip: string): Promise<boolean | null>;
@@ -146,14 +148,14 @@ export function usePipa(tv = "") {
   }, []);
 
   /** Changes the screen now and has it saved. */
-  const change = (next: Settings, order: Order) => { setNotice(""); setDraft(next); window.pipa.ask(order); };
+  const change = (next: Settings, ...orders: Order[]) => { setNotice(""); setDraft(next); orders.forEach((o) => window.pipa.ask(o)); };
   const rules = {
     choose: (c: Choice) => change(choose(settings, c), { act: c.choice, tv: c.tv, channel_id: c.channel_id, channel: c.channel, video_id: c.video_id, title: c.video_title }),
     forget: (where: string, channel_id: string) => change(without(settings, where, channel_id), { act: "forget", tv: where, channel_id }),
     ban: (v: Banned) => change(ban(settings, v), { act: "ban", ...v }),
     unban: (video_id: string) => change(unban(settings, video_id), { act: "unban", video_id }),
     master: (mode: Mode | "") => change(setMaster(settings, mode), { act: "master", mode }),
-    mode: (where: string, mode: Mode) => change(setMode(settings, where, mode), { act: "mode", tv: where, mode }),
+    mode: (tvs: string[], mode: Mode) => change(tvs.reduce((s, tv) => setMode(s, tv, mode), settings), ...tvs.map((tv) => ({ act: "mode", tv, mode }))),
   };
 
   const block = (b: Video, what: "video" | "channel") => {

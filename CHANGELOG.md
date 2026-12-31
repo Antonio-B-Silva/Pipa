@@ -2,8 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.2.1 (not published yet)
+## 0.3.0 (not published yet)
 
+- TV picker at the top of the sidebar, for one TV or all of them.
+- First steps with pictures: three looks (light, dark and easy to read) and the four filters.
+- The window only appears when the screen is ready, at its final size, instead of flickering while it adjusts. It also never opens larger than the display.
 - Rabiola's welcome now uses Motion instead of GSAP, so everything that ships with the app is open source.
 - Privacy policy and code signing policy.
 

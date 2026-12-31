@@ -6,21 +6,27 @@ import { type ReactNode, useState } from "react";
 import { ownMode } from "../rules";
 import { Rabiola } from "../shared";
 import { type Pipa, type Shell } from "../state";
-import { Accessibility, Looks } from "./Appearance";
 import { ConnectTv } from "./ConnectTv";
-import { Grid, PageLayout, Section, Setting } from "./Layout";
-import { ModePicker } from "./ModePicker";
+import { PageLayout, Section, Setting } from "./Layout";
+import { LookCards, ModeCards } from "./Choices";
+import { Pick } from "./Filters";
 
 const STEPS = [{ id: "hello", title: "Boas-vindas" }, { id: "looks", title: "Aparência" }, { id: "tv", title: "TV" }, { id: "filter", title: "Filtro" }, { id: "ready", title: "Pronto" }];
 
 /** The first time Pipa opens: hello, looks, a TV and what to do with it. */
 export function FirstSteps({ p, shell }: { p: Pipa; shell: Shell }) {
   const [at, setAt] = useState(0);
+  /** Where the filter being picked holds: one TV or, empty, all of them. */
+  const [where, setWhere] = useState("");
   const [adding, setAdding] = useState(false);
   const t = useMotionTransitions();
   const tvs = p.news?.tvs ?? [];
   // Decided on arrival: the TV shows up in the list before its confirmation is read.
   const to = (step: number) => { setAdding(STEPS[step].id === "tv" && !tvs.length); setAt(step); };
+  const chosen = where ? [where] : tvs;
+  const modes = new Set(chosen.map((tv) => ownMode(p.settings, tv)));
+  /** Empty while the TVs have different filters. */
+  const mode = modes.size === 1 ? [...modes][0] : "";
   const linking = STEPS[at].id === "tv" && adding;
   const finish = () => window.pipa.save({ welcomed: true, page: "home", sub: "" });
   const next = () => (at === STEPS.length - 1 ? finish() : to(at + 1));
@@ -34,11 +40,8 @@ export function FirstSteps({ p, shell }: { p: Pipa; shell: Shell }) {
       </div>
     ),
     looks: (
-      <PageLayout name="Deixe do seu jeito" about="Muda na hora, e dá para trocar depois em Aparência, no topo da tela.">
-        <Grid>
-          <Section name="Visual"><Looks shell={shell} /></Section>
-          <Section name="Acessibilidade"><Accessibility shell={shell} /></Section>
-        </Grid>
+      <PageLayout name="Como prefere ver o Pipa?" about="Muda na hora. Cores, cantos e outros detalhes ficam em Aparência, no topo do painel.">
+        <LookCards shell={shell} />
       </PageLayout>
     ),
     tv: (
@@ -51,8 +54,10 @@ export function FirstSteps({ p, shell }: { p: Pipa; shell: Shell }) {
       </PageLayout>
     ),
     filter: (
-      <PageLayout name="O que o Pipa deve fazer?" about="Comece só gravando, se quiser conhecer antes o que passa. Cada TV pode ter o próprio filtro.">
-        {tvs.length ? <Grid>{tvs.map((tv) => <Section key={tv} name={`TV ${tv}`}><ModePicker label={`Filtro da TV ${tv}`} value={ownMode(p.settings, tv)} onChange={(m) => p.mode(tv, m)} /></Section>)}</Grid>
+      <PageLayout name="O que o Pipa deve fazer?" about="Escolha uma opção. Dá para mudar quando quiser, na página de cada TV."
+        controls={tvs.length > 1 && <Pick label="Onde vale" value={where} onChange={setWhere} options={[["", "Todas as TVs"], ...tvs.map((tv): [string, string] => [tv, tv])]} />}
+      >
+        {tvs.length ? <ModeCards label={chosen.length > 1 ? "Filtro de todas as TVs" : `Filtro da TV ${chosen[0]}`} value={mode} dark={shell.dark} onChange={(m) => p.mode(chosen, m)} />
           : <Section name="Nenhuma TV ainda" about="O filtro é escolhido por TV. Você pode vincular uma agora ou depois, em TVs."><Button className="self-start" variant="outline" leadingIcon={<MonitorIcon className="size-4" />} onClick={() => to(2)}>Vincular uma TV</Button></Section>}
       </PageLayout>
     ),

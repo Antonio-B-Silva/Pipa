@@ -29,6 +29,8 @@ const UPDATED = "--updated";
 // The installer asks the running Pipa to quit.
 const LEAVE = "--quit";
 const LOOK_MS = 6 * 3600e3;
+// If the screen never says it is drawn, the board appears anyway.
+const REVEAL_MS = 4000;
 
 /** The folder that holds `data/`: the project's, the one beside the program, or the
     user's. */
@@ -180,9 +182,12 @@ function showBoard() {
     board.show();
     return board.focus();
   }
-  board = page("board", { ...bounds(), minWidth: 720, minHeight: 560, backgroundColor: ground() });
+  // It gets its final size while nobody sees it, and appears with the screen already drawn.
+  board = page("board", { ...bounds(), minWidth: 720, minHeight: 560, backgroundColor: ground(), opacity: 0 });
+  setTimeout(reveal, REVEAL_MS);
   if (prefs.now.full) board.maximize();
   if (prefs.now.cover) board.setFullScreen(true);
+  board.show();
   board.webContents.on("before-input-event", (e, key) => {
     if (key.type !== "keyDown" || key.key !== "F11") return;
     e.preventDefault();
@@ -193,20 +198,22 @@ function showBoard() {
   board.on("closed", () => { board = null; if (!quitting) tellOnce(); });
 }
 
+const reveal = () => alive(board) && board.setOpacity(1);
+
 /** Where the board was. In full screen it does not tell whether it was maximized before. */
 const left = () => ({ board: board.getNormalBounds(), full: board.isFullScreen() ? prefs.now.full : board.isMaximized() });
 
 // The theme's background, so that the window does not open with a flash.
 const ground = () => (prefs.now.dark ? (prefs.now.original ? "#0F0F0F" : "#232427") : prefs.now.original ? "#FFFFFF" : "#FBF8F2");
 
-/** The way it was left, if it still fits some display. */
+/** The way it was left, if some display still shows it, and never larger than it. */
 function bounds() {
   const kept = prefs.now.board;
-  if (!kept) return { width: 1180, height: 820 };
-  const { workArea: a } = screen.getDisplayMatching(kept);
-  const seen = kept.x < a.x + a.width - 80 && kept.x + kept.width > a.x + 80 && kept.y >= a.y - 8 && kept.y < a.y + a.height - 60;
-  const { width, height } = kept;
-  return seen ? kept : { width: Math.min(width, a.width), height: Math.min(height, a.height) };
+  const { workArea: a } = kept ? screen.getDisplayMatching(kept) : screen.getPrimaryDisplay();
+  const { width, height } = kept ?? { width: 1180, height: 820 };
+  const fit = { width: Math.min(width, a.width), height: Math.min(height, a.height) };
+  const seen = kept && kept.x < a.x + a.width - 80 && kept.x + kept.width > a.x + 80 && kept.y >= a.y - 8 && kept.y < a.y + a.height - 60;
+  return seen ? { x: kept.x, y: kept.y, ...fit } : fit;
 }
 
 // The card -------------------------------------------------------------------
@@ -292,10 +299,8 @@ const on = (name, fn) => ipcMain.on(name, (e, value) => { if (ours(e)) fn(value,
 const answer = (name, fn) => ipcMain.handle(name, (e, value) => (ours(e) ? fn(value) : null));
 // Each window asks for what was already said once it is ready to listen.
 on("news", (_v, e) => { for (const line of engine.said()) e.sender.send("line", line); });
-on("ready", (_v, e) => {
-  shell();
-  if (alive(board) && e.sender === board.webContents) board.show();
-});
+on("ready", shell);
+on("drawn", reveal);
 on("ask", (order) => { if (!engine.ask(order)) send("line", { kind: "trouble", what: "unsaved", tv: "" }); });
 // One scan at a time, whoever asks.
 let scanning = null;

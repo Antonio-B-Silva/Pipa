@@ -1,9 +1,10 @@
-# The wiki is written in docs/wiki, with review, and copied to the Wiki tab.
+# The wiki is written in docs/wiki, with review, and copied to the Wiki tab. The changelog
+# is the one at the root.
 name: Wiki
 on:
   push:
     branches: [main]
-    paths: ['docs/wiki/**']
+    paths: ['docs/wiki/**', 'CHANGELOG.md']
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,8 +22,10 @@ jobs:
             exit 0
           fi
           rsync -a --delete --exclude .git docs/wiki/ "$RUNNER_TEMP/wiki/"
+          cp CHANGELOG.md "$RUNNER_TEMP/wiki/Changelog.md"
           cd "$RUNNER_TEMP/wiki"
           # In the Wiki tab, a link ending in .md would open the raw text.
+          sed -i 's#](../../CHANGELOG.md)#](Changelog)#g' *.md
           sed -i -E 's/\]\(([A-Za-z-]+)\.md(#[a-z-]+)?\)/](\1\2)/g' *.md
           git add -A
           git diff --cached --quiet && exit 0

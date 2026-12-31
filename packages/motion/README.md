@@ -1,6 +1,6 @@
 # @pipa/motion
 
-Rabiola's scenes. `src/flight.ts` draws the whole scene from the time alone, with easing by [Motion](https://motion.dev). The app gives it the clock, in the theme and motion preference of whoever is using it. Remotion gives it each frame in the opening of `docs/media/first-access.mp4`, so the two never drift apart.
+Rabiola's scenes. `src/ModeScene.tsx` and `src/LookScene.tsx` are the still pictures of the first steps, and `src/Kite.tsx` is Rabiola in all of them. `src/flight.ts` draws the whole scene from the time alone, with easing by [Motion](https://motion.dev). The app gives it the clock, in the theme and motion preference of whoever is using it. Remotion gives it each frame in the opening of `docs/media/first-access.mp4`, so the two never drift apart.
 
 | Command | What it does |
 | --- | --- |

@@ -88,7 +88,7 @@ function Decide({ p, e, everywhere, setEverywhere, swap }: { p: Pipa; e: Entry; 
       {mode === "record" && (
         <section className="flex items-center justify-between gap-4 rounded-[var(--as-radius)] bg-card p-3 text-xs">
           <span>A TV {e.tv} está em “{MODE.record.name}”: as escolhas ficam guardadas, mas ainda não agem.</span>
-          <Button size="sm" onClick={() => p.mode(e.tv, "filter")}>Ligar o filtro</Button>
+          <Button size="sm" onClick={() => p.mode([e.tv], "filter")}>Ligar o filtro</Button>
         </section>
       )}
     </>

@@ -169,7 +169,7 @@ function Stopped({ p, tv }: { p: Pipa; tv: string }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-[var(--as-radius)] bg-card p-3 text-xs">
       <span>{master ? "A chave geral está em só gravar: nada é bloqueado." : `Nada é bloqueado na TV ${tv}.`}</span>
-      <Button size="sm" onClick={() => (master ? p.master("") : p.mode(tv, "filter"))}>{master ? "Desligar a chave" : "Ligar o filtro"}</Button>
+      <Button size="sm" onClick={() => (master ? p.master("") : p.mode([tv], "filter"))}>{master ? "Desligar a chave" : "Ligar o filtro"}</Button>
     </div>
   );
 }

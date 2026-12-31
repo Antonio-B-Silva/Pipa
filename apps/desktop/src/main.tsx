@@ -7,8 +7,11 @@ import { Board } from "./board/Board";
 const board = location.hash === "#board";
 document.documentElement.dataset.window = board ? "board" : "card";
 
-createRoot(document.getElementById("root")!).render(
-  <MotionProvider>
-    <TooltipProvider delayDuration={300}>{board ? <Board /> : <CardWindow />}</TooltipProvider>
-  </MotionProvider>,
-);
+// With the fonts already here, the text does not change shape after it appears.
+Promise.allSettled([...document.fonts].map((font) => font.load())).then(() => {
+  createRoot(document.getElementById("root")!).render(
+    <MotionProvider>
+      <TooltipProvider delayDuration={300}>{board ? <Board /> : <CardWindow />}</TooltipProvider>
+    </MotionProvider>,
+  );
+});

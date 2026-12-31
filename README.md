@@ -27,6 +27,7 @@
 - [About](#about)
 - [Download](#download)
 - [First steps](#first-steps)
+- [Which TVs work](#which-tvs-work)
 - [Screenshots](#screenshots)
 - [Repository](#repository)
 - [Development](#development)
@@ -34,6 +35,7 @@
 - [Privacy](#privacy)
 - [Code signing policy](#code-signing-policy)
 - [Contributing](#contributing)
+- [Author](#author)
 - [License](#license)
 
 </details>
@@ -44,6 +46,7 @@ Limiting YouTube on a TV usually depends on the account or profile open on it. P
 
 - History per TV, with title, channel, link, time, minutes watched and profile (kids or regular).
 - Rules per channel and per video: allow, block or swap for another video.
+- One TV or all of them, from the picker at the top of the sidebar.
 - Four filters per TV: record only, filter, allowed only and stop everything.
 - A master switch that overrides every TV and later gives each one its own filter back.
 - A card beside the Windows clock with what is playing and its controls.
@@ -79,11 +82,17 @@ The computer has to stay on for the rules to apply. Closing the window does not 
 
 A one-minute walkthrough with captions in Portuguese. Click it to open the video and pause at any step. The app's screens are real; the TV is simulated.
 
+## Which TVs work
+
+Pipa is made for Samsung TVs and monitors, the only ones it was tested on. Linking by code uses YouTube's own connection, so it should also work on other TVs with the YouTube app, but nobody has tried it yet. Searching the network and pausing in the kids profile only work on Samsung. See the [features](docs/wiki/Features.md#which-tvs-work).
+
 ## Screenshots
 
 | First steps | Link a TV |
 | --- | --- |
-| ![Choosing theme, colors and geometry](docs/screenshots/first-steps.png) | ![Search the network or type the TV's code](docs/screenshots/link-tv.png) |
+| ![Rabiola welcoming whoever opens Pipa for the first time](docs/screenshots/first-steps.png) | ![Search the network or type the TV's code](docs/screenshots/link-tv.png) |
+| **Choosing the look** | **Choosing the filter** |
+| ![Three looks: light, dark and easy to read](docs/screenshots/looks.png) | ![Four filters, each with a drawing of what happens on the TV](docs/screenshots/filters.png) |
 | **Videos** | **Rules** |
 | ![Videos with time, TV, profile and rule](docs/screenshots/videos.png) | ![Rules per channel](docs/screenshots/rules.png) |
 | **TVs** | **Master switch** |
@@ -155,7 +164,7 @@ The same checks run on every change. A `v*` tag on `main` tests, builds and publ
 | Blocking, swapping and master switch in the dashboard | Tested with simulated data; a real TV is still missing |
 | Swapping a video in the kids profile | Not possible: the TV only accepts play and pause |
 
-Pipa pauses or swaps after the video starts, so the first seconds may play. It is a helping hand and does not replace an adult being there. See the [roadmap](docs/ROADMAP.md).
+Pipa pauses or swaps after the video starts, so the first seconds may play. It is a helping hand and does not replace an adult being there. See the [roadmap](docs/wiki/Roadmap.md).
 
 ## Privacy
 
@@ -170,6 +179,10 @@ Releases are not signed yet. The [code signing policy](docs/CODE_SIGNING.md) say
 ## Contributing
 
 Develop in `sandbox`, validate in `preview` and promote only approved versions to `main`. Read the [contributing guide](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+
+## Author
+
+Made by [Antonio B. Silva](https://antoniobsilva.com.br). See [how to get in touch](docs/wiki/Author-and-contact.md).
 
 ## License
 

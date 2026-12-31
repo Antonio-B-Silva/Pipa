@@ -31,4 +31,4 @@ GitHub tests, packs and publishes. If the tag does not match the version, nothin
 
 ## Wiki
 
-The wiki is written in `docs/wiki/` and copied to the Wiki tab when it reaches `main`. Do not edit the tab directly: the next copy overwrites it.
+The wiki is written in `docs/wiki/`, except the changelog, which is `CHANGELOG.md`. Both are copied to the Wiki tab when they reach `main`. Do not edit the tab directly: the next copy overwrites it.

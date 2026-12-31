@@ -1,10 +1,10 @@
-import { Badge, Button, ErrorBoundary, Sheet, Sidebar, toast, Toaster, useMotionTransitions } from "@antoniobsilva/ui";
+import { Badge, Button, ErrorBoundary, Sheet, Sidebar, Skeleton, toast, Toaster, useMotionTransitions } from "@antoniobsilva/ui";
 import { BanIcon, HomeIcon, MonitorIcon, SettingsIcon, VideoIcon } from "@antoniobsilva/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { TvLight, Rabiola } from "../shared";
 import type { Entry } from "../stats";
-import { ADD, go, type Page, type Pipa, type Shell, usePipa, useShell } from "../state";
+import { ADD, go, type Page, type Pipa, type Shell, tvOf, usePipa, useShell } from "../state";
 import { TV } from "../tv";
 import { SettingsPage } from "./SettingsPage";
 import { VideoSheet } from "./VideoSheet";
@@ -13,6 +13,7 @@ import { HomePage } from "./HomePage";
 import { RulesPage } from "./RulesPage";
 import { type Crumb, TopBar } from "./TopBar";
 import { TvsPage } from "./TvsPage";
+import { TvSwitcher } from "./TvSwitcher";
 import { VideosPage } from "./VideosPage";
 
 export const BADGE = { success: "success", neutral: "secondary", warning: "warning", destructive: "destructive" } as const;
@@ -33,7 +34,13 @@ export function Board() {
 }
 
 function Frame({ shell }: { shell: Shell }) {
-  const p = usePipa(shell.tv);
+  // Nothing is painted before this, so the first paint is the whole first screen.
+  useEffect(() => {
+    const seen = new PerformanceObserver((list) => { if (list.getEntriesByName("first-contentful-paint").length) window.pipa.drawn(); });
+    seen.observe({ type: "paint", buffered: true });
+    return () => seen.disconnect();
+  }, []);
+  const p = usePipa(tvOf(shell));
   return shell.welcomed ? <Pages p={p} shell={shell} /> : <FirstSteps p={p} shell={shell} />;
 }
 
@@ -64,6 +71,7 @@ function Pages({ p, shell }: { p: Pipa; shell: Shell }) {
               {!narrow && <span className="font-display text-lg font-medium">Pipa</span>}
             </span>
           </Sidebar.Header>
+          {p.news?.tvs.length !== 0 && <div className="px-3 pt-3">{p.news ? <TvSwitcher p={p} shell={shell} narrow={narrow} /> : <Skeleton className="h-13 w-full" />}</div>}
           <Sidebar.Content>
             <Sidebar.Group>
               {PAGES.map((o) => (
