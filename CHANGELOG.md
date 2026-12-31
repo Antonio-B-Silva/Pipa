@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.4.0 (not published yet)
+## 0.4.0 (2026-12-31)
 
 - The history is now an SQLite database, `data/pipa.db`. The first start brings in the old `history.json` and then removes it. Versions before 0.4.0 cannot read the new file.
 - Shorts are told apart from videos: in the lists, in the filters and in the time of each. Videos already in the history are checked too, little by little.
