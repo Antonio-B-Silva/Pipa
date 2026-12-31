@@ -26,6 +26,8 @@ const WIN = { width: 480, height: 900 };
 const QUIET = "--tray";
 // Started right after an update.
 const UPDATED = "--updated";
+// The installer asks the running Pipa to quit.
+const LEAVE = "--quit";
 const LOOK_MS = 6 * 3600e3;
 
 /** The folder that holds `data/`: the project's, the one beside the program, or the
@@ -41,7 +43,7 @@ fs.mkdirSync(path.join(HOME, "data"), { recursive: true });
 app.setPath("userData", path.join(HOME, "data", "electron"));
 app.setAppUserModelId("br.com.antoniobsilva.pipa");
 protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: true, secure: true } }]);
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!app.requestSingleInstanceLock() || process.argv.includes(LEAVE)) app.quit();
 else app.whenReady().then(start);
 
 let win, board, tray, engine, prefs, grabbed, versions;
@@ -95,7 +97,7 @@ function start() {
     warned = true;
     tray.displayBalloon({ iconType: "warning", title: "O Pipa parou de acompanhar as TVs", content: "O antivírus pode ter retirado uma parte dele. Abra o Pipa para ver como resolver." });
   });
-  app.on("second-instance", showBoard);
+  app.on("second-instance", (_e, argv) => (argv.includes(LEAVE) ? app.quit() : showBoard()));
   screen.on("display-metrics-changed", place);
   screen.on("display-removed", place);
   if (!process.argv.includes(QUIET)) showBoard();

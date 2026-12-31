@@ -1,8 +1,8 @@
 # Builds the Pipa\ folder, with Pipa.exe ready to open.
 #   npm run build               or: powershell -ExecutionPolicy Bypass -File scripts\build.ps1
-#   -Test  checks and tests everything first
-#   -Zip   also makes release\Pipa-windows-x64.zip, the package of a version
-param([switch]$Test, [switch]$Zip)
+#   -Test     checks and tests everything first
+#   -Release  also makes what a version publishes, in release\: the installer and the zip
+param([switch]$Test, [switch]$Release)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 Set-Location $root
@@ -25,7 +25,7 @@ Invoke-Step { npm run build -w '@pipa/desktop' }
 Invoke-Step { node apps\desktop\scripts\package.mjs $short $short }
 $made = Join-Path $short 'Pipa-win32-x64'
 
-if ($Zip) {
+if ($Release) {
   $package = Join-Path $short 'package'
   if (Test-Path $package) { Remove-Item $package -Recurse -Force -Confirm:$false }
   New-Item -ItemType Directory "$package\data" | Out-Null
@@ -34,9 +34,11 @@ if ($Zip) {
   Set-Content "$package\data\README.txt" 'The history, rules and permissions of the TVs are kept here. Do not share this folder.' -Encoding utf8
   New-Item -ItemType Directory -Force release | Out-Null
   Compress-Archive "$package\*" release\Pipa-windows-x64.zip -Force
-  $sha = (Get-FileHash release\Pipa-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
-  Set-Content release\SHA256SUMS.txt "$sha  Pipa-windows-x64.zip" -Encoding ascii
-  'Done: release\Pipa-windows-x64.zip'
+  $version = (Get-Content apps\desktop\package.json -Raw | ConvertFrom-Json).version
+  Invoke-Step { & node_modules\innosetup\bin\ISCC.exe /Q "/DVersion=$version" "/DSource=$made" "/O$root\release" apps\desktop\installer\pipa.iss }
+  $files = 'Pipa-Setup.exe', 'Pipa-windows-x64.zip'
+  $files | ForEach-Object { "$((Get-FileHash "release\$_" -Algorithm SHA256).Hash.ToLower())  $_" } | Set-Content release\SHA256SUMS.txt -Encoding ascii
+  $files | ForEach-Object { "Done: release\$_" }
 }
 
 # With Pipa open the copy would stop halfway: check before touching the folder.

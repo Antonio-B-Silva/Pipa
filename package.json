@@ -3,13 +3,22 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "workspaces": ["apps/desktop", "packages/brand", "packages/motion"],
-  "engines": { "node": ">=24" },
+  "workspaces": [
+    "apps/desktop",
+    "packages/brand",
+    "packages/motion"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "npm start -w @pipa/desktop",
     "check": "blood check && npm run check -w @pipa/desktop -w @pipa/motion",
     "test": "blood test && npm test -w @pipa/desktop",
     "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
-    "release": "npm run build -- -Test -Zip"
+    "release": "npm run build -- -Test -Release"
+  },
+  "devDependencies": {
+    "innosetup": "6.4.1"
   }
 }

@@ -19,6 +19,10 @@ try {
   Move-Folder $Program $previous
   try { Move-Folder "$new\Pipa" $Program } catch { Move-Folder $previous $Program; throw }
   $open += '--updated'
+  # Installed programs, in Windows, shows the version the installer wrote.
+  Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A2C6E0B4-6B0D-4E53-9C1B-5B0F0D3E7A91}_is1' -ErrorAction SilentlyContinue |
+    Where-Object { "$($_.InstallLocation)".TrimEnd('\') -eq (Split-Path $Program) } |
+    ForEach-Object { Set-ItemProperty $_.PSPath DisplayVersion (Get-Item -LiteralPath "$Program\Pipa.exe").VersionInfo.ProductVersion }
 } catch { }
 $folder = Split-Path $Program
 if ($open) { Start-Process "$Program\Pipa.exe" -ArgumentList $open -WorkingDirectory $folder }

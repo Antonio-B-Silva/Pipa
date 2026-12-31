@@ -53,15 +53,14 @@ The interface is in Brazilian Portuguese for now. Code and docs are in English.
 
 ## Download
 
-**[Download the stable version for Windows (64-bit)](https://github.com/Antonio-B-Silva/Pipa/releases/latest/download/Pipa-windows-x64.zip)** · [All versions](https://github.com/Antonio-B-Silva/Pipa/releases)
+**[Download the installer for Windows (64-bit)](https://github.com/Antonio-B-Silva/Pipa/releases/latest/download/Pipa-Setup.exe)** · [Portable zip](https://github.com/Antonio-B-Silva/Pipa/releases/latest/download/Pipa-windows-x64.zip) · [All versions](https://github.com/Antonio-B-Silva/Pipa/releases)
 
-1. Extract the whole folder to a permanent place.
-2. Open `Pipa\Pipa.exe` and follow the first steps on the screen.
+Open `Pipa-Setup.exe` and follow the first steps on the screen. It installs for your user only, without asking for an administrator, and leaves through Windows' **Installed apps** like any other program.
 
 The program is not digitally signed yet, so Windows may warn you the first time and some antivirus programs may quarantine its engine ([what to do](docs/wiki/Troubleshooting.md)). To check the file, compare this result with the `SHA256SUMS.txt` of the same version:
 
 ```powershell
-Get-FileHash .\Pipa-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Pipa-Setup.exe -Algorithm SHA256
 ```
 
 ## First steps
@@ -141,7 +140,7 @@ npm run dev
 | `npm run check` | Checks types, in Blood and TypeScript |
 | `npm test` | Runs every test |
 | `npm run build` | Builds `Pipa\Pipa.exe` |
-| `npm run release` | Checks, tests and packs `release\Pipa-windows-x64.zip` |
+| `npm run release` | Checks, tests and makes the installer and the zip, in `release\` |
 
 The same checks run on every change. A `v*` tag on `main` tests, builds and publishes the stable version.
 

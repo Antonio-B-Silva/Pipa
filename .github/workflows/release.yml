@@ -26,7 +26,7 @@ jobs:
           cache: npm
       - name: Test and build
         shell: powershell
-        run: .\scripts\build.ps1 -Test -Zip
+        run: .\scripts\build.ps1 -Test -Release
       - name: Publish
         shell: pwsh
         env:
@@ -37,4 +37,4 @@ jobs:
           $notes = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $version\b[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
           if (-not $notes) { throw 'CHANGELOG.md has no section for this version.' }
           Set-Content notes.md $notes -Encoding utf8
-          gh release create $env:GITHUB_REF_NAME release/Pipa-windows-x64.zip release/SHA256SUMS.txt --title "Pipa $env:GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          gh release create $env:GITHUB_REF_NAME release/Pipa-Setup.exe release/Pipa-windows-x64.zip release/SHA256SUMS.txt --title "Pipa $env:GITHUB_REF_NAME" --notes-file notes.md --verify-tag
