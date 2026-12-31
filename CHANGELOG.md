@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.3.0 (not published yet)
+## 0.3.0 (2026-12-31)
 
 - TV picker at the top of the sidebar, for one TV or all of them.
 - First steps with pictures: three looks (light, dark and easy to read) and the four filters.
