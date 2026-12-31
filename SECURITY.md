@@ -6,7 +6,7 @@ Only the latest stable version receives fixes.
 
 ## Updates
 
-Automatic updates are off by default. When on, Pipa downloads the stable version from this repository and checks its SHA-256 against the `SHA256SUMS.txt` of the same release. That catches a damaged download. It would not catch a tampered release, because the program is not digitally signed yet.
+Automatic updates are off by default. When on, Pipa downloads the stable version from this repository and checks its SHA-256 against the `SHA256SUMS.txt` of the same release. That catches a damaged download. It would not catch a tampered release, because the program is [not digitally signed yet](docs/CODE_SIGNING.md).
 
 ## What never to share
 

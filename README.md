@@ -32,6 +32,7 @@
 - [Development](#development)
 - [Project status](#project-status)
 - [Privacy](#privacy)
+- [Code signing policy](#code-signing-policy)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -57,7 +58,7 @@ The interface is in Brazilian Portuguese for now. Code and docs are in English.
 
 Open `Pipa-Setup.exe` and follow the first steps on the screen. It installs for your user only, without asking for an administrator, and leaves through Windows' **Installed apps** like any other program.
 
-The program is not digitally signed yet, so Windows may warn you the first time and some antivirus programs may quarantine its engine ([what to do](docs/wiki/Troubleshooting.md)). To check the file, compare this result with the `SHA256SUMS.txt` of the same version:
+The program is [not digitally signed yet](docs/CODE_SIGNING.md), so Windows may warn you the first time and some antivirus programs may quarantine its engine ([what to do](docs/wiki/Troubleshooting.md)). To check the file, compare this result with the `SHA256SUMS.txt` of the same version:
 
 ```powershell
 Get-FileHash .\Pipa-Setup.exe -Algorithm SHA256
@@ -108,7 +109,7 @@ One repository, with the programs in `apps/` and what they share in `packages/`.
 | [`packages/lounge`](packages/lounge) | YouTube's TV protocol, independent from Pipa | Blood |
 | [`packages/link`](packages/link) | Network: linking, following and controlling the TV | Blood |
 | [`packages/core`](packages/core) | Rules, history and totals, with no network and no screen | Blood |
-| [`packages/motion`](packages/motion) | Rabiola's scenes, live in the app and filmed for the docs | [GSAP](https://gsap.com), [Remotion](https://www.remotion.dev) |
+| [`packages/motion`](packages/motion) | Rabiola's scenes, live in the app and filmed for the docs | [Motion](https://motion.dev), [Remotion](https://www.remotion.dev) |
 | [`packages/brand`](packages/brand) | Logo, mascot and icon | SVG |
 
 ```mermaid
@@ -158,9 +159,13 @@ Pipa pauses or swaps after the video starts, so the first seconds may play. It i
 
 ## Privacy
 
-History, rules and TV permissions stay in the `data` folder, on your computer. There is no account, server or telemetry. Pipa talks to YouTube and to the TVs at home, and to GitHub only when you ask for updates. Searching for TVs happens inside your network.
+History, rules and TV permissions stay in the `data` folder, on your computer. There is no account, server or telemetry. Pipa talks to YouTube and to the TVs at home, and to GitHub only when you ask for updates. Read the [privacy policy](docs/PRIVACY.md).
 
 Pipa is independent and not affiliated with YouTube, Google or Samsung. It uses a protocol that is not officially documented and may change.
+
+## Code signing policy
+
+Releases are not signed yet. The [code signing policy](docs/CODE_SIGNING.md) says what will be signed, by whom and how it is approved.
 
 ## Contributing
 
@@ -168,6 +173,6 @@ Develop in `sandbox`, validate in `preview` and promote only approved versions t
 
 ## License
 
-[MIT](LICENSE). GSAP and Remotion have [their](https://gsap.com/standard-license) [own](https://www.remotion.dev/license) licenses; Remotion is only used to film the docs and does not ship with the app.
+[MIT](LICENSE). Everything that ships with the app is open source. [Remotion](https://www.remotion.dev/license) has its own license: it only films the docs and does not ship with the app.
 
 <p align="right">(<a href="#top">back to top</a>)</p>

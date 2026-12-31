@@ -1,6 +1,6 @@
 # @pipa/motion
 
-Rabiola's scenes. `src/flight.ts` is one GSAP timeline, born paused. The app plays it live, in the theme and motion preference of whoever is using it. Remotion seeks the same timeline frame by frame in the opening of `docs/media/first-access.mp4`, so the two never drift apart.
+Rabiola's scenes. `src/flight.ts` draws the whole scene from the time alone, with easing by [Motion](https://motion.dev). The app gives it the clock, in the theme and motion preference of whoever is using it. Remotion gives it each frame in the opening of `docs/media/first-access.mp4`, so the two never drift apart.
 
 | Command | What it does |
 | --- | --- |

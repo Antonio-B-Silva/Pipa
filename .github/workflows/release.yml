@@ -26,7 +26,63 @@ jobs:
           cache: npm
       - name: Test and build
         shell: powershell
-        run: .\scripts\build.ps1 -Test -Release
+        run: .\scripts\build.ps1 -Test
+
+      # Signing is on once the repository has the variable SIGNPATH_ORGANIZATION_ID and the
+      # secret SIGNPATH_API_TOKEN. Each request waits for a person to approve it in SignPath.
+      - name: Send the program to be signed
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        id: program
+        uses: actions/upload-artifact@v7
+        with:
+          name: program
+          path: Pipa
+      - name: Sign the program
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: Pipa
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: program
+          github-artifact-id: ${{ steps.program.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 9000
+          output-artifact-directory: Pipa
+
+      - name: Pack
+        shell: powershell
+        run: .\scripts\pack.ps1
+
+      - name: Send the installer to be signed
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        id: installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: release/Pipa-Setup.exe
+      - name: Sign the installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: Pipa
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 9000
+          output-artifact-directory: release
+      - name: Check the signatures
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: powershell
+        run: |
+          foreach ($file in 'Pipa\Pipa.exe', 'Pipa\resources\Engine.exe', 'release\Pipa-Setup.exe') {
+            $signature = Get-AuthenticodeSignature $file
+            if ($signature.Status -ne 'Valid') { throw "$file is not signed: $($signature.Status)" }
+          }
+          .\scripts\pack.ps1 -Sums
+
       - name: Publish
         shell: pwsh
         env:

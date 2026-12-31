@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.2.1 (not published yet)
+
+- Rabiola's welcome now uses Motion instead of GSAP, so everything that ships with the app is open source.
+- Privacy policy and code signing policy.
+
 ## 0.2.0 (2026-12-31)
 
 - Windows installer, `Pipa-Setup.exe`: Start menu, optional desktop shortcut and a proper uninstall that asks before erasing the history. The zip stays as the portable version.

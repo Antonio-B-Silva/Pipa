@@ -25,21 +25,7 @@ Invoke-Step { npm run build -w '@pipa/desktop' }
 Invoke-Step { node apps\desktop\scripts\package.mjs $short $short }
 $made = Join-Path $short 'Pipa-win32-x64'
 
-if ($Release) {
-  $package = Join-Path $short 'package'
-  if (Test-Path $package) { Remove-Item $package -Recurse -Force -Confirm:$false }
-  New-Item -ItemType Directory "$package\data" | Out-Null
-  Copy-Item $made "$package\Pipa" -Recurse
-  Copy-Item LICENSE $package
-  Set-Content "$package\data\README.txt" 'The history, rules and permissions of the TVs are kept here. Do not share this folder.' -Encoding utf8
-  New-Item -ItemType Directory -Force release | Out-Null
-  Compress-Archive "$package\*" release\Pipa-windows-x64.zip -Force
-  $version = (Get-Content apps\desktop\package.json -Raw | ConvertFrom-Json).version
-  Invoke-Step { & node_modules\innosetup\bin\ISCC.exe /Q "/DVersion=$version" "/DSource=$made" "/O$root\release" apps\desktop\installer\pipa.iss }
-  $files = 'Pipa-Setup.exe', 'Pipa-windows-x64.zip'
-  $files | ForEach-Object { "$((Get-FileHash "release\$_" -Algorithm SHA256).Hash.ToLower())  $_" } | Set-Content release\SHA256SUMS.txt -Encoding ascii
-  $files | ForEach-Object { "Done: release\$_" }
-}
+if ($Release) { & (Join-Path $PSScriptRoot 'pack.ps1') -Source $made }
 
 # With Pipa open the copy would stop halfway: check before touching the folder.
 if (Test-Path Pipa\Pipa.exe) {

@@ -13,8 +13,7 @@
     "film:gif": "remotion render film/index.ts first-access ../../docs/media/first-access.gif --codec=gif --every-nth-frame=3 --scale=0.625"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
-    "gsap": "^3.15.1",
+    "motion": "^15.1.0",
     "react": "^19.3.1"
   },
   "devDependencies": {

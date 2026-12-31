@@ -1,0 +1,23 @@
+# Privacy policy
+
+Pipa has no account, no server of its own, no telemetry and no ads. Nobody who works on Pipa receives anything about you, your TVs or what plays on them.
+
+## What stays on your computer
+
+The `data` folder keeps the history (title, channel, link, time, minutes watched and profile), the thumbnails, the rules, the preferences and the permissions of the TVs. The installed version keeps it in `%APPDATA%\Pipa\data`, and the portable version, beside the program. It stays until you erase it. The uninstaller asks whether to erase it too.
+
+The history is about whoever watches the TV, children included. Tell the people at home that it exists.
+
+## Who Pipa talks to
+
+| With whom | When | What goes |
+| --- | --- | --- |
+| Your TVs, inside your network | When you search for TVs, link one or control it | The search asks every address of your home network whether it is a Samsung TV. The TV receives the name Pipa and the commands |
+| YouTube (`www.youtube.com`, `i.ytimg.com`) | While a TV is linked, and to test the connection | The TV's link, the commands, and requests for the title and thumbnail of the videos. Like any site, YouTube sees your internet address. [Google's privacy policy](https://policies.google.com/privacy) applies |
+| GitHub (`api.github.com`, `github.com`) | Only if you turn on automatic updates | A request for the latest version and its download. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies |
+
+## Turning it off
+
+Unlink a TV in its page, in **TVs**, and Pipa stops following it. Automatic updates are off until you turn them on, in **Configurações** (Settings). Uninstalling removes the program.
+
+Questions go in an [issue](https://github.com/Antonio-B-Silva/Pipa/issues), without personal data. For a security flaw, see [SECURITY.md](../SECURITY.md).
