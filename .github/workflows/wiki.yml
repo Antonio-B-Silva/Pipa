@@ -16,7 +16,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki"
+          if ! git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki"; then
+            echo "::warning::Crie a primeira página na aba Wiki e rode de novo."
+            exit 0
+          fi
           rsync -a --delete --exclude .git docs/wiki/ "$RUNNER_TEMP/wiki/"
           cd "$RUNNER_TEMP/wiki"
           # Na aba Wiki, um link com .md abriria o texto puro.
