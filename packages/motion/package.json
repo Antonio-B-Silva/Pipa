@@ -9,9 +9,8 @@
   "scripts": {
     "check": "tsc -p .",
     "studio": "remotion studio film/index.ts",
-    "film": "remotion render film/index.ts welcome ../../docs/media/welcome.gif --codec=gif --every-nth-frame=2 --scale=0.75",
-    "film:guide": "remotion render film/index.ts first-access ../../docs/media/first-access.mp4 --crf=23",
-    "film:guide:gif": "remotion render film/index.ts first-access ../../docs/media/first-access.gif --codec=gif --every-nth-frame=3 --scale=0.625"
+    "film": "remotion render film/index.ts first-access ../../docs/media/first-access.mp4 --crf=23",
+    "film:gif": "remotion render film/index.ts first-access ../../docs/media/first-access.gif --codec=gif --every-nth-frame=3 --scale=0.625"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

@@ -7,7 +7,7 @@ const HAND = { x: 128, y: 392 };
 const KNOT = 92;
 
 /** Once the arrival is over, one lap of the idle flight takes this long. */
-export const IDLE = 6;
+const IDLE = 6;
 
 /** Rabiola arrives on the wind, brakes, sees whoever is there and says hello. The
     timeline is born paused: the app plays it, the film seeks it frame by frame. */

@@ -1,10 +1,7 @@
 <a id="top"></a>
 
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="packages/brand/signature-dark.svg">
-    <img src="packages/brand/signature-light.svg" alt="Pipa" width="300">
-  </picture>
+  <img src="packages/brand/signature-card.svg" alt="Pipa" width="320">
   <p>It flies, you hold the line: see and look after what plays on YouTube on the TVs at home.</p>
   <p>
     <a href="docs/wiki/Home.md"><strong>Explore the docs »</strong></a><br><br>
@@ -68,8 +65,6 @@ Get-FileHash .\Pipa-windows-x64.zip -Algorithm SHA256
 ```
 
 ## First steps
-
-<img src="docs/media/welcome.gif" alt="Rabiola flies in, brakes and says hi" width="480">
 
 Rabiola welcomes you and helps you choose how Pipa looks, link a TV and pick its filter. There are two ways to link a TV, and neither needs a command line:
 
