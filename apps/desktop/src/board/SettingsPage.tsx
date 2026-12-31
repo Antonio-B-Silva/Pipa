@@ -1,6 +1,7 @@
 import { Badge, Button, Switch } from "@antoniobsilva/ui";
 import { type Fresh, go } from "../state";
 import { MODE } from "../rules";
+import { DataSection } from "./DataSection";
 import { MasterSwitch } from "./MasterSwitch";
 import { Grid, Setting, PageLayout, Section } from "./Layout";
 import type { PageProps } from "./Board";
@@ -29,6 +30,7 @@ export function SettingsPage(props: PageProps) {
           </Setting>
           <Version fresh={shell.fresh} />
         </Section>
+        <DataSection p={p} shell={shell} />
         <Section name="Programa" about="Fechar as janelas não para o Pipa: ele segue na bandeja.">
           <Setting name="Primeiros passos" about="A Rabiola mostra tudo de novo. Nada do que está salvo muda."><Button variant="outline" onClick={() => window.pipa.save({ welcomed: false })}>Rever</Button></Setting>
           <Setting name="Sair do Pipa" about="As TVs deixam de ser acompanhadas e nada mais é bloqueado."><Button variant="outline" onClick={() => window.pipa.leave()}>Sair</Button></Setting>

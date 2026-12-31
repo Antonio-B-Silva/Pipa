@@ -15,14 +15,14 @@ export function RuleBadge({ rule }: { rule: Rule }) {
 }
 
 export function VideosPage({ p, shell, open }: PageProps) {
-  const rows = useMemo(() => only(p.past ?? [], shell.tv, shell.profile), [p.past, shell.tv, shell.profile]);
+  const rows = useMemo(() => only(p.past ?? [], shell.tv, shell.profile, shell.format), [p.past, shell.tv, shell.profile, shell.format]);
   const several = (p.news?.tvs.length ?? 0) > 1;
   const columns = useMemo(() => columnsOf(p.settings, open, several), [p.settings, several]);
   return (
     <PageLayout name="Vídeos" about="Tudo o que passou no YouTube das TVs, do mais novo ao mais antigo." controls={<Filters shell={shell} />}>
       <DataTable
         columns={columns} data={rows} loading={!p.past} searchable searchPlaceholder="Buscar vídeo ou canal" pageSize={10}
-        emptyTitle="Nenhum vídeo aqui" emptyDescription={shell.profile || shell.tv ? "Mude o perfil ou a TV para ver os outros." : "Quando uma TV tocar algo, aparece aqui."}
+        emptyTitle="Nenhum vídeo aqui" emptyDescription={shell.profile || shell.tv || shell.format ? "Mude o perfil, o formato ou a TV para ver os outros." : "Quando uma TV tocar algo, aparece aqui."}
       />
     </PageLayout>
   );

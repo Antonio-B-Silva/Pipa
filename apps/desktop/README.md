@@ -1,6 +1,6 @@
 # @pipa/desktop
 
-Electron and React, only for the screen. `Engine.exe`, in Blood (`apps/engine`), is what talks to the TV, blocks and keeps the history. The two exchange JSON lines.
+Electron and React, only for the screen. `Engine.exe`, in Blood (`apps/engine`), is what talks to the TV and blocks. The two exchange JSON lines. The history is in SQLite, in `electron/history.cjs`.
 
 | Part | What it is |
 | --- | --- |

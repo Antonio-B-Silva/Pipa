@@ -1,3 +1,4 @@
+import { Badge } from "@antoniobsilva/ui";
 import { titleOf } from "../state";
 import type { Entry } from "../stats";
 import { Thumbnail } from "../playing";
@@ -9,7 +10,10 @@ export function VideoCell({ e, note, onClick }: { e: Entry; note?: string; onCli
       <span className="aspect-video w-24 shrink-0 overflow-hidden rounded-[var(--as-radius)] bg-muted"><Thumbnail id={e.video_id} /></span>
       <span className="min-w-0">
         <span className="line-clamp-2 text-sm font-medium">{titleOf(e)}</span>
-        <span className="block truncate text-xs text-muted-foreground">{[e.channel || "Canal não informado", note].filter(Boolean).join(" · ")}</span>
+        <span className="mt-0.5 flex items-center gap-1.5">
+          {e.short && <Badge size="sm" variant="secondary" className="shrink-0">Short</Badge>}
+          <span className="truncate text-xs text-muted-foreground">{[e.channel || "Canal não informado", note].filter(Boolean).join(" · ")}</span>
+        </span>
       </span>
     </button>
   );

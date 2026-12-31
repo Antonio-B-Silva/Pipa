@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.4.0 (not published yet)
+
+- The history is now an SQLite database, `data/pipa.db`. The first start brings in the old `history.json` and then removes it. Versions before 0.4.0 cannot read the new file.
+- Shorts are told apart from videos: in the lists, in the filters and in the time of each. Videos already in the history are checked too, little by little.
+- Settings > Data: how long to keep the history, clear the cache, erase the history or start over.
+- The screen changes the moment the TV does. Before, the engine read its files again more than twice a second.
+- The tips of the card's buttons appear beside them, whole. They were far away and cut.
+- The title and channel of a video seen lately are not asked from YouTube again.
+
 ## 0.3.0 (2026-12-31)
 
 - TV picker at the top of the sidebar, for one TV or all of them.

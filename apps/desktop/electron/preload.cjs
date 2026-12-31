@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld("pipa", {
   size: (width, height) => ipcRenderer.send("size", { width, height }),
   scan: () => ipcRenderer.invoke("scan"),
   join: (tv, ip) => ipcRenderer.invoke("join", { tv: String(tv), ip: String(ip) }),
+  erase: (what) => ipcRenderer.invoke("erase", String(what)),
   tip: (text) => ipcRenderer.send("tip", String(text)),
   ...Object.fromEntries(["ready", "drawn", "news", "board", "leave", "stay", "quit", "hide", "hidden", "grab", "drop", "look", "update"].map((name) => [name, say(name)])),
 });

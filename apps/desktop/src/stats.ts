@@ -3,7 +3,10 @@
 export interface Entry {
   tv: string; video_id: string; title: string; channel: string; channel_id: string;
   started_ms: number; watched_ms: number; note: string; profile: string;
+  /** How long the whole video is, or 0. */ duration_ms: number; /** null while nobody knows. */ short: boolean | null;
 }
+/** Which videos to count: all of them, the long ones or the Shorts. */
+export type Format = "" | "video" | "short";
 export interface Total { id: string; name: string; ms: number; videos: number }
 
 const DAY = 864e5;
@@ -18,8 +21,8 @@ export const dateOf = (day: number) => {
   return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
 };
 
-export const only = (all: Entry[], tv: string, profile: string) =>
-  all.filter((e) => (!tv || e.tv === tv) && (!profile || e.profile === profile)).sort((a, b) => b.started_ms - a.started_ms);
+export const only = (all: Entry[], tv: string, profile: string, format: Format = "") =>
+  all.filter((e) => (!tv || e.tv === tv) && (!profile || e.profile === profile) && (!format || e.short === (format === "short"))).sort((a, b) => b.started_ms - a.started_ms);
 
 export const between = (all: Entry[], first: number, last: number) =>
   all.filter((e) => { const d = dayOf(e.started_ms); return d >= first && d <= last; });
@@ -31,6 +34,20 @@ export function byDay(all: Entry[], first: number, last: number) {
   const out = new Array<number>(last - first + 1).fill(0);
   for (const e of all) { const i = dayOf(e.started_ms) - first; if (i >= 0 && i < out.length) out[i] += e.watched_ms; }
   return out;
+}
+
+/** The time in Shorts, in videos and in what nobody knows yet. */
+export function byFormat(all: Entry[]) {
+  const of = (short: boolean | null) => { const some = all.filter((e) => e.short === short); return { ms: total(some), videos: some.length }; };
+  return { short: of(true), video: of(false), unknown: of(null) };
+}
+
+/** The history with these viewings in it, new or grown. */
+export function merge(all: Entry[], some: Entry[]) {
+  const key = (e: Entry) => `${e.started_ms} ${e.tv}`;
+  const fresh = new Map(some.map((e) => [key(e), e]));
+  const out = all.map((e) => { const now = fresh.get(key(e)); fresh.delete(key(e)); return now ?? e; });
+  return [...out, ...fresh.values()].sort((a, b) => a.started_ms - b.started_ms);
 }
 
 /** The time per channel, from most to least watched. */

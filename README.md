@@ -45,6 +45,8 @@
 Limiting YouTube on a TV usually depends on the account or profile open on it. Pipa follows the TV instead: it records what played and applies your rules in any profile, from your computer. "Pipa" is Portuguese for kite, and Rabiola, its tail, is the mascot.
 
 - History per TV, with title, channel, link, time, minutes watched and profile (kids or regular).
+- Shorts and videos told apart, with the time spent in each.
+- You choose how long the history stays, and can erase it or start over.
 - Rules per channel and per video: allow, block or swap for another video.
 - One TV or all of them, from the picker at the top of the sidebar.
 - Four filters per TV: record only, filter, allowed only and stop everything.

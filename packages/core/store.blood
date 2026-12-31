@@ -5,14 +5,18 @@ namespace core.store
 
 pub const DIR: str = "data"
 const TVS: str = "data/tvs.json"
-const HISTORY: str = "data/history.json"
+const RECENT: str = "data/recent.json"
+/// How many viewings the engine remembers. The whole history is in the database of
+/// the desktop app; these are for "previous" and for what plays in place of a block.
+const MEMORY: u64 = 300
 const SETTINGS: str = "data/rules.json"
 
 /// One video watched. `note` is empty, or why it did not go on: `swapped`,
 /// `blocked`, `waiting` or `stopped`, by the general mode.
-/// `profile` is `kids`, `normal`, or empty when the TV had not said.
+/// `profile` is `kids`, `normal`, or empty when the TV had not said, and `duration_ms`
+/// is how long the whole video is, or 0.
 @derive(std.Json, Eq, Show)
-pub struct Entry { tv: str, video_id: str, title: str, channel: str, channel_id: str, url: str, started_ms: u64, watched_ms: u64, note: str = "", profile: str = "" }
+pub struct Entry { tv: str, video_id: str, title: str, channel: str, channel_id: str, url: str, started_ms: u64, watched_ms: u64, note: str = "", profile: str = "", duration_ms: u64 = 0 }
 
 /// A parent's choice as saved and shown. An empty `tv` means every TV;
 /// `choice` is `allow`, `block` or `swap`.
@@ -62,12 +66,18 @@ pub fn remove_tv(name: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Ma
     write(REMOTES, std.json.encode(remotes))?
 }
 
-pub fn load_history() -> Vec<Entry> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
-    if !std.sys.Fs.exists(HISTORY)? { return [] }
-    std.json.decode<Vec<Entry>>(std.sys.Fs.read_text(HISTORY)?)?
+/// The latest viewings, oldest first.
+pub fn load_recent() -> Vec<Entry> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    if !std.sys.Fs.exists(RECENT)? { return [] }
+    std.json.decode<Vec<Entry>>(std.sys.Fs.read_text(RECENT)?)?
 }
 
-pub fn save_history(all: Vec<Entry>) needs { std.sys.Fs } fails { std.sys.IoError } { write(HISTORY, std.json.encode(all))? }
+/// Forgets the viewings that started before then.
+pub fn forget_before(ms: u64) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let kept: Vec<Entry> = []
+    for e in load_recent()? { if e.started_ms >= ms { kept.push(e.clone()) } }
+    write(RECENT, std.json.encode(kept))?
+}
 
 pub fn load_settings() -> Settings needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
     if !std.sys.Fs.exists(SETTINGS)? { return Settings { modes: [], choices: [] } }
@@ -81,9 +91,11 @@ fn write(path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.write_atomic(path, std.bytes.of_str(text))?
 }
 
-/// Adds or updates a viewing for the terminal, which follows a single TV.
-pub fn save_entry(e: Entry) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
-    let all = load_history()?
+/// Adds or updates a viewing. Returns it as it was kept, or nothing when it was
+/// already so.
+pub fn save_entry(e: Entry) -> Option<Entry> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let all = load_recent()?
+    let kept = e.clone()
     let at: Option<u64> = .None
     for i in 0..all.len() {
         if all[i].tv == e.tv && all[i].started_ms == e.started_ms { at = .Some(i) }
@@ -93,11 +105,17 @@ pub fn save_entry(e: Entry) needs { std.sys.Fs } fails { std.sys.IoError, std.Ma
         let note = if e.note.is_empty() { all[i].note.clone() } else { e.note.clone() }
         let named = if e.channel_id.is_empty() { all[i].clone() } else { e.clone() }
         let profile = if e.profile.is_empty() { all[i].profile.clone() } else { e.profile.clone() }
-        all[i] = Entry { watched_ms: e.watched_ms, note, profile, ..named }
+        kept = Entry { watched_ms: e.watched_ms, note, profile, duration_ms: std.num.max(e.duration_ms, all[i].duration_ms), ..named }
+        if kept == all[i] { return .None }
+        all[i] = kept.clone()
     } else {
-        all.push(e.clone())
+        all.push(kept.clone())
     }
-    save_history(all)?
+    let first = if all.len() > MEMORY { all.len() - MEMORY } else { 0 }
+    let last: Vec<Entry> = []
+    for i in first..all.len() { last.push(all[i].clone()) }
+    write(RECENT, std.json.encode(last))?
+    .Some(kept)
 }
 
 /// What the program that follows a TV last heard from YouTube, and what is on.

@@ -3,6 +3,7 @@
 | Area | What it does |
 | --- | --- |
 | **History** | Title, channel, link, time, minutes watched and profile of each video, per TV |
+| **Shorts and videos** | Tells them apart in the lists and filters, and shows the time in each |
 | **Screen time** | Totals per day, hour and channel, in 7 or 30 days |
 | **Rules** | Allow, block or swap a channel. Block a single video. For every TV or only one |
 | **Filters** | Record only, filter, allowed only and stop everything, for [each TV](Rules-and-master-switch.md) |
@@ -12,6 +13,7 @@
 | **TV picker** | One TV or all of them, at the top of the sidebar |
 | **First steps** | Look, TV, filter and startup, without a command line |
 | **Accessibility** | Text size, contrast, density, motion and an easy-to-read look |
+| **Your data** | How long the history stays, clear the cache, erase the history or start over |
 | **Automatic updates** | From GitHub, only if you ask for them |
 
 ## Which TVs work

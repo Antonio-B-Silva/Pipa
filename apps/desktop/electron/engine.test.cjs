@@ -8,6 +8,6 @@ test("without its file, the engine says it is stuck instead of restarting foreve
   const engine = new Engine(path.join(os.tmpdir(), "no-such-engine.exe"), os.tmpdir(), "");
   const line = await new Promise((done) => engine.once("line", done));
   assert.deepEqual(line, { kind: "down", stuck: true });
-  assert.deepEqual(engine.said(), [line]);
+  assert.deepEqual(engine.said(), line);
   await engine.end();
 });

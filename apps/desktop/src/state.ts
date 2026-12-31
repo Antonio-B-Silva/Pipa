@@ -1,6 +1,6 @@
 import { useOnlineStatus } from "@antoniobsilva/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Entry } from "./stats";
+import { type Entry, type Format, merge } from "./stats";
 import { ban, type Banned, choiceFor, choose, type Choice, type Mode, ruleOf, same, setMaster, setMode, type Settings, unban, without } from "./rules";
 import { type Beat, type Known, mainTv, stateOf } from "./tv";
 
@@ -9,7 +9,7 @@ interface News extends Known { kind: "news"; before: Video[] }
 /** How a request to link a TV or its remote ended, in the engine's words. */
 export interface Linked { kind: "linked"; what: "tv" | "remote"; tv: string; how: string }
 export interface FoundTv { ip: string; name: string; model: string }
-type Line = News | Linked | { kind: "history"; entries: Entry[] } | { kind: "down"; stuck: boolean } | { kind: "trouble"; what: string; tv: string };
+type Line = News | Linked | { kind: "history"; entries: Entry[] } | { kind: "viewings"; entries: Entry[] } | { kind: "down"; stuck: boolean } | { kind: "trouble"; what: string; tv: string };
 
 export type Page = "home" | "videos" | "rules" | "tvs" | "settings";
 /** What is kept from one start to the next. */
@@ -17,7 +17,7 @@ export interface Prefs {
   original: boolean; dark: boolean; radius: "sharp" | "subtle" | "soft"; motion: "full" | "reduced" | "none"; pinned: boolean;
   density: "compact" | "default" | "comfortable"; text: "default" | "large" | "larger"; contrast: "default" | "more";
   /** `sub` is the open TV, or the screen inside the settings. */
-  page: Page; sub: string; /** The board in full screen, now and when it opens. */ cover: boolean; /** Already went through the first steps. */ welcomed: boolean; /** Look for new versions on its own. */ updates: boolean; period: 7 | 30; profile: "" | "kids" | "normal"; tv: string; narrow: boolean;
+  page: Page; sub: string; /** The board in full screen, now and when it opens. */ cover: boolean; /** Already went through the first steps. */ welcomed: boolean; /** Look for new versions on its own. */ updates: boolean; period: 7 | 30; profile: "" | "kids" | "normal"; format: Format; /** For how many days the history stays; 0 is forever. */ keep: 0 | 30 | 90 | 365; tv: string; narrow: boolean;
 }
 export interface Shell extends Prefs { open: boolean; leaving: boolean; /** null: only the packaged program can start with Windows. */ autostart: boolean | null; version: string; /** null: only the packaged program updates itself. */ fresh: Fresh | null }
 /** The search for a new version, from the request until it is ready. */
@@ -39,7 +39,7 @@ declare global {
     pipa: {
       onLine(fn: (l: Line) => void): () => void; onShell(fn: (s: Shell) => void): () => void; ready(): void; /** The first screen is complete: the window can appear. */ drawn(): void; news(): void; ask(o: Order): void;
       save(change: Partial<Prefs>): void; autostart(on: boolean): void; board(): void; leave(): void; stay(): void; quit(): void;
-      hide(): void; hidden(): void; size(w: number, h: number): void; grab(): void; drop(): void; look(): void; update(): void; tip(text: string): void;
+      hide(): void; hidden(): void; size(w: number, h: number): void; grab(): void; drop(): void; look(): void; update(): void; tip(text: string): void; erase(what: "cache" | "history" | "all"): Promise<unknown>;
       scan(): Promise<FoundTv[] | null>; /** True when YouTube is open there: a `linked` line comes next. */ join(tv: string, ip: string): Promise<boolean | null>;
     };
   }
@@ -94,6 +94,7 @@ export function usePipa(tv = "") {
       if (l.kind === "down") { setDown(l.stuck ? "stuck" : "down"); setNews(null); return; }
       if (l.kind === "linked") return;
       if (l.kind === "history") { setPast(l.entries); return; }
+      if (l.kind === "viewings") { setPast((all) => all && merge(all, l.entries)); return; }
       if (l.kind === "news") {
         setDown("");
         setNews(l);

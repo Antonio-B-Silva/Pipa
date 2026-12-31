@@ -58,7 +58,7 @@ export function Hint({ text, children }: { text: string; children: ReactNode }) 
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
-      <Tooltip.Content>{text}</Tooltip.Content>
+      <Tooltip.Content collisionPadding={12}>{text}</Tooltip.Content>
     </Tooltip.Root>
   );
 }

@@ -62,6 +62,7 @@ function Decide({ p, e, everywhere, setEverywhere, swap }: { p: Pipa; e: Entry; 
         <Fact name="Quando">{dayName(dayOf(e.started_ms), today)}, {hourOf(e.started_ms)}</Fact>
         <Fact name="Assistido">{spell(e.watched_ms)}</Fact>
         <Fact name="TV e perfil">{[e.tv, PROFILE[e.profile]].filter(Boolean).join(", ")}</Fact>
+        <Fact name="Formato">{e.short === null ? "Ainda não se sabe" : e.short ? "Short" : "Vídeo"}</Fact>
         <Fact name="Vezes visto">{past.filter((o) => o.video_id === e.video_id).length}</Fact>
         <Fact name="Canal em 7 dias">{spell(total(between(past.filter((o) => o.channel_id === e.channel_id), today - 6, today)))}</Fact>
       </dl>

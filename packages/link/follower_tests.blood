@@ -1,0 +1,15 @@
+namespace link.follower
+
+test "a viewing is told once as it grows, and not when nothing changed" {
+    let desk = std.sync.Mutex.new(0u64)
+    let heard = std.sync.Channel.new<Heard>(8)
+    provide { std.sys.MemFs } {
+        let e = core.store.Entry { tv: "Quarto", video_id: "v", title: "t", channel: "c", channel_id: "i", url: "u", started_ms: 1, watched_ms: 2 }
+        for ms in [2u64, 2, 9] { keep(desk, heard, core.store.Entry { watched_ms: ms, ..e.clone() }) { _line => {} } }
+    }
+    let told: Vec<u64> = []
+    while heard.try_recv() is .Ok(word) { if word is .Viewing(entry) { told.push(entry.watched_ms) } }
+    std.sync.Channel.release(move heard)
+    let _ = std.sync.Mutex.into_inner(move desk)
+    assert told == [2, 9]
+}

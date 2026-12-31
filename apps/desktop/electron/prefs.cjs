@@ -11,8 +11,10 @@ const KNOWN = {
   cover: [false, flag],
   // Only look for new versions when asked to.
   updates: [false, flag],
+  // For how many days the history stays; 0 is forever.
+  keep: [0, one(0, 30, 90, 365)],
   sub: ["", (v) => typeof v === "string" && v.length < 100],
-  page: ["home", one("home", "videos", "rules", "tvs", "settings")], period: [7, one(7, 30)], profile: ["", one("", "kids", "normal")], tv: ["", (v) => typeof v === "string" && v.length < 100], narrow: [false, flag],
+  page: ["home", one("home", "videos", "rules", "tvs", "settings")], period: [7, one(7, 30)], profile: ["", one("", "kids", "normal")], format: ["", one("", "video", "short")], tv: ["", (v) => typeof v === "string" && v.length < 100], narrow: [false, flag],
   pinned: [false, flag], at: [null, (v) => v === null || (number(v?.right) && number(v?.bottom))],
   board: [null, (v) => v === null || ["x", "y", "width", "height"].every((k) => number(v?.[k]))], full: [false, flag],
   // Already knows that closing is not quitting.

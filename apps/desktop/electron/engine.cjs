@@ -17,9 +17,8 @@ class Engine extends EventEmitter {
     this.ending = false;
     this.wait = 1000;
     this.fails = 0;
-    // The latest news and history, for a window that opens later.
+    // The latest news, for a window that opens later.
     this.last = null;
-    this.past = null;
     this.start();
   }
 
@@ -51,7 +50,6 @@ class Engine extends EventEmitter {
         let said;
         try { said = JSON.parse(line); } catch { continue; }
         if (said.kind === "news") { this.last = said; this.wait = 1000; this.fails = 0; }
-        if (said.kind === "history") this.past = said;
         this.emit("line", said);
       }
     });
@@ -60,15 +58,20 @@ class Engine extends EventEmitter {
   /** An antivirus may take the engine away: then only the user can bring it back. */
   down() { return { kind: "down", stuck: this.fails >= TRIES || !fs.existsSync(this.exe) }; }
 
-  said() { return [this.past, this.last ?? (this.fails ? this.down() : null)].filter(Boolean); }
+  said() { return this.last ?? (this.fails ? this.down() : null); }
 
   ask(order) {
     if (!this.child || !order || !ACTS.has(order.act)) return false;
     const clean = { act: order.act, for_kids: order.for_kids === true };
     for (const k of TEXTS) clean[k] = String(order[k] ?? "").slice(0, 300);
-    this.child.stdin.write(JSON.stringify(clean) + "\n");
+    this.write(clean);
     return true;
   }
+
+  /** Forgets the viewings that started before then. */
+  erase(before_ms) { if (this.child) this.write({ act: "erase", before_ms }); }
+
+  write(order) { this.child.stdin.write(JSON.stringify(order) + "\n"); }
 
   // Closing its input asks it to stop; only insist if it stays.
   end() {

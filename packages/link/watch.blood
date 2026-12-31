@@ -40,6 +40,8 @@ pub struct Watch {
     position_ms: u64,
     duration_ms: u64,
     place_ms: u64,
+    /// How long the video itself is: during an ad the TV tells the ad's.
+    length_ms: u64,
     /// The TV is in the session; without it, `asleep` tells it does not answer
     /// at home either.
     present: bool,
@@ -47,7 +49,7 @@ pub struct Watch {
 }
 
 pub fn watch(tv: str) -> Watch {
-    Watch { tracker: link.history.tracker(tv), about: unknown(), video_id: "", state: .Stopped, guessed: false, note: "", sent_ms: 0, for_kids: false, has_remote: false, tries: 0, pending: "", profile: "", viewed_on: "", since_ms: 0, position_ms: 0, duration_ms: 0, place_ms: 0, present: true, asleep: false }
+    Watch { tracker: link.history.tracker(tv), about: unknown(), video_id: "", state: .Stopped, guessed: false, note: "", sent_ms: 0, for_kids: false, has_remote: false, tries: 0, pending: "", profile: "", viewed_on: "", since_ms: 0, position_ms: 0, duration_ms: 0, place_ms: 0, length_ms: 0, present: true, asleep: false }
 }
 
 /// Stands in until the title and channel are known.
@@ -69,6 +71,7 @@ pub fn observe(mut w: Watch, event: lounge.Event, now_ms: u64) -> Option<core.st
             if video_id.len() > 0 { arrived(mut w) }
             if video_id != w.video_id { change(mut w, video_id, now_ms) }
             place(mut w, position_ms, duration_ms, now_ms)
+            if state != .Advertisement { w.length_ms = std.num.max(w.length_ms, duration_ms) }
             w.state = state
             w.guessed = false
         },
@@ -96,6 +99,7 @@ pub fn observe(mut w: Watch, event: lounge.Event, now_ms: u64) -> Option<core.st
         },
         .StateChange { position_ms, duration_ms, state } => {
             place(mut w, position_ms, duration_ms, now_ms)
+            if state != .Advertisement { w.length_ms = std.num.max(w.length_ms, duration_ms) }
             if state == .Playing { arrived(mut w) }
             if state == .Playing && w.state != .Playing { w.tries = 0 }
             w.state = state
@@ -183,11 +187,12 @@ fn change(mut w: Watch, video_id: str, now_ms: u64) {
     w.tries = 0
     w.pending = ""
     place(mut w, 0, 0, now_ms)
+    w.length_ms = 0
 }
 
 fn entry_of(w: Watch, v: link.history.Viewing) -> core.store.Entry {
     core.store.Entry {
         tv: v.tv.clone(), video_id: v.video_id.clone(), title: w.about.title.clone(), channel: w.about.channel.clone(),
-        channel_id: w.about.channel_id.clone(), url: link.history.url(v), started_ms: v.started_ms, watched_ms: v.watched_ms, note: w.note.clone(), profile: w.viewed_on.clone(),
+        channel_id: w.about.channel_id.clone(), url: link.history.url(v), started_ms: v.started_ms, watched_ms: v.watched_ms, note: w.note.clone(), profile: w.viewed_on.clone(), duration_ms: w.length_ms,
     }
 }

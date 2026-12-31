@@ -1,7 +1,7 @@
-import { Badge, Button, Card, Chart, DonutChart, DotMatrixChart, Empty, HeatmapChart, Skeleton, SlidingNumber } from "@antoniobsilva/ui";
+import { Badge, Button, Card, Chart, DonutChart, DotMatrixChart, Empty, HeatmapChart, Progress, Skeleton, SlidingNumber } from "@antoniobsilva/ui";
 import { type ReactNode, useState } from "react";
 import { Duration } from "../shared";
-import { between, byChannel, byDay, byHour, cut, dateOf, dayName, dayOf, type Entry, hourOf, only, spell, total, weekday } from "../stats";
+import { between, byChannel, byDay, byFormat, byHour, cut, dateOf, dayName, dayOf, type Entry, hourOf, only, spell, total, weekday } from "../stats";
 import { go } from "../state";
 import { NoVideo, NowPlaying } from "../playing";
 import { midway, TV } from "../tv";
@@ -20,7 +20,7 @@ export function HomePage({ p, shell, open }: PageProps) {
   const today = dayOf(Date.now());
   const first = today - shell.period + 1;
   const loading = !p.past;
-  const mine = only(p.past ?? [], shell.tv, shell.profile);
+  const mine = only(p.past ?? [], shell.tv, shell.profile, shell.format);
   const now = between(mine, first, today);
   const days = byDay(now, first, today);
   const whole = total(now);
@@ -46,6 +46,7 @@ export function HomePage({ p, shell, open }: PageProps) {
           data={days.map((ms, i) => ({ label: i === 6 ? "hoje" : weekday(first + i), value: minutes(ms) }))}
         />
       ) : <Month past={byDay(mine, first - 30, first - 1)} days={days} first={first} loading={loading} />}
+      {!shell.format && <Formats of={byFormat(now)} whole={whole} loading={loading} />}
       <Hours hours={byHour(now)} loading={loading} />
       <Grid>
         <Channels of={byChannel(now)} whole={whole} loading={loading} />
@@ -74,6 +75,24 @@ function Month({ days, past, first, loading }: { days: number[]; past: number[];
       title="Tempo de tela por dia" currentLabel="Últimos 30 dias" previousLabel="30 dias anteriores" hintLabel="" loading={loading} height={220} formatValue={tight}
       data={days.map((ms, i) => ({ label: dateOf(first + i).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), value: minutes(ms), previous: compare ? minutes(past[i]) : undefined }))}
     />
+  );
+}
+
+/** How the time splits between Shorts and videos. */
+function Formats({ of, whole, loading }: { of: ReturnType<typeof byFormat>; whole: number; loading: boolean }) {
+  const rows = [{ name: "Vídeos", ...of.video }, { name: "Shorts", ...of.short }, ...(of.unknown.ms > 0 ? [{ name: "Ainda sem formato", ...of.unknown }] : [])];
+  return (
+    <Section name="Vídeos e Shorts" about="Quanto do tempo foi em vídeos curtos, daqueles de rolar.">
+      {loading ? <Skeleton className="h-16" /> : !whole ? <Empty compact title="Nada neste período" /> : rows.map((r) => {
+        const part = Math.round((r.ms / whole) * 100);
+        return (
+          <div key={r.name} className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-4 text-sm"><span className="font-medium">{r.name}</span><span className="font-mono text-xs tabular-nums text-muted-foreground">{spell(r.ms)} · {r.videos} {r.videos === 1 ? "vez" : "vezes"} · {part}%</span></div>
+            <Progress aria-label={r.name} value={part} />
+          </div>
+        );
+      })}
+    </Section>
   );
 }
 

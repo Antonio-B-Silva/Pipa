@@ -32,6 +32,8 @@ The picker at the top of the sidebar says which TV the pages are about. With mor
 | Block a channel on one TV only | Open the TV in **TVs** and choose it in the list of channels |
 | Let only some channels play | Allow them in **Regras** and set the TV to **Só liberados** (Allowed only) |
 | Stop every TV now | **Configurações > Chave geral** (Settings > Master switch) |
+| Keep less history, erase it or start over | **Configurações > Dados** (Settings > Data) |
+| See only Shorts, or only videos | **Shorts** or **Vídeos**, at the top of **Início** and **Vídeos** |
 | Change colors, text or contrast | **Aparência**, at the top of the dashboard |
 | Use the whole screen | F11 |
 

@@ -1,14 +1,17 @@
 // Pipa on Windows: the tray card and the board. Engine.exe is the one that talks to the
 // TVs.
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeTheme, net, protocol, screen } = require("electron");
+const { app, BrowserWindow, Menu, Tray, ipcMain, nativeTheme, net, protocol, screen, session } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { clearAll, clearCache } = require("./cleanup.cjs");
 const { scan, screenOf } = require("./finder.cjs");
 const { EDGE, clamp, corner } = require("./place.cjs");
 const { picture } = require("./thumbnails.cjs");
 const { Engine } = require("./engine.cjs");
+const { History, since } = require("./history.cjs");
 const { Prefs } = require("./prefs.cjs");
+const { ask, Shorts } = require("./shorts.cjs");
 const { Updates } = require("./updates.cjs");
 
 const PROJECT = path.join(__dirname, "..", "..", "..");
@@ -19,6 +22,7 @@ const PARTS = app.isPackaged
   ? { engine: path.join(process.resourcesPath, "Engine.exe"), remote: path.join(process.resourcesPath, "remote.ps1"), icon: path.join(process.resourcesPath, "pipa.ico") }
   : { engine: path.join(PROJECT, "Engine.exe"), remote: path.join(PROJECT, "packages", "link", "remote.ps1"), icon: path.join(PROJECT, "packages", "brand", "pipa.ico") };
 const HOME = home();
+const DATA = path.join(HOME, "data");
 // The card's window is larger than the card and transparent, so the card can grow and
 // move without resizing anything. Clicks go through the empty part.
 const WIN = { width: 480, height: 900 };
@@ -29,6 +33,7 @@ const UPDATED = "--updated";
 // The installer asks the running Pipa to quit.
 const LEAVE = "--quit";
 const LOOK_MS = 6 * 3600e3;
+const TIDY_MS = 3600e3;
 // If the screen never says it is drawn, the board appears anyway.
 const REVEAL_MS = 4000;
 
@@ -41,14 +46,14 @@ function home() {
   return fs.existsSync(path.join(near, "data")) ? near : path.join(app.getPath("appData"), "Pipa");
 }
 
-fs.mkdirSync(path.join(HOME, "data"), { recursive: true });
-app.setPath("userData", path.join(HOME, "data", "electron"));
+fs.mkdirSync(DATA, { recursive: true });
+app.setPath("userData", path.join(DATA, "electron"));
 app.setAppUserModelId("br.com.antoniobsilva.pipa");
 protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: true, secure: true } }]);
 if (!app.requestSingleInstanceLock() || process.argv.includes(LEAVE)) app.quit();
 else app.whenReady().then(start);
 
-let win, board, tray, engine, prefs, grabbed, versions;
+let win, board, tray, engine, history, shorts, prefs, grabbed, versions;
 let size = { width: 344, height: 420 };
 let at = null;
 let closedAt = 0;
@@ -63,7 +68,7 @@ const alive = (w) => !!w && !w.isDestroyed();
 const send = (name, value) => { for (const w of [win, board]) if (alive(w)) w.webContents.send(name, value); };
 
 function start() {
-  prefs = new Prefs(path.join(HOME, "data", "preferences.json"));
+  prefs = new Prefs(path.join(DATA, "preferences.json"));
   if (app.isPackaged) {
     versions = new Updates({ program: path.dirname(process.execPath), script: path.join(process.resourcesPath, "swap.ps1"), version: app.getVersion(), fetch: (url, how) => net.fetch(url, how) });
     // A version that is ready goes in now, before any window.
@@ -90,20 +95,62 @@ function start() {
   tray.on("click", () => { if (open) hide(); else if (Date.now() - closedAt > 400) show(); });
   tray.on("right-click", () => tray.popUpContextMenu(menu()));
 
+  // Before the engine, which only keeps the latest viewings.
+  history = new History(DATA);
   engine = new Engine(PARTS.engine, HOME, PARTS.remote);
   let warned = false;
   engine.on("line", (line) => {
+    if (line.kind === "recent" || line.kind === "viewing") return keep(line.entries ?? [line.entry]);
     send("line", line);
     if (line.kind === "news") warned = false;
     if (!line.stuck || warned) return;
     warned = true;
     tray.displayBalloon({ iconType: "warning", title: "O Pipa parou de acompanhar as TVs", content: "O antivírus pode ter retirado uma parte dele. Abra o Pipa para ver como resolver." });
   });
+  history.on("change", (entries) => send("line", { kind: "viewings", entries }));
+  shorts = new Shorts(history, (id) => ask(net, id));
+  tidy();
+  setInterval(tidy, TIDY_MS);
+  if (history.damaged) tray.displayBalloon({ iconType: "warning", title: "O histórico não abriu", content: "O arquivo estava danificado e foi guardado à parte. O Pipa começou um histórico novo." });
   app.on("second-instance", (_e, argv) => (argv.includes(LEAVE) ? app.quit() : showBoard()));
   screen.on("display-metrics-changed", place);
   screen.on("display-removed", place);
   if (!process.argv.includes(QUIET)) showBoard();
   if (process.argv.includes(UPDATED)) tray.displayBalloon({ iconType: "info", title: "Pipa atualizado", content: `Agora é a versão ${app.getVersion()}.` });
+}
+
+// The history ----------------------------------------------------------------
+
+function keep(entries) {
+  try { history.add(entries); } catch { send("line", { kind: "trouble", what: "unsaved", tv: "" }); }
+}
+
+const past = () => ({ kind: "history", entries: history.all() });
+
+/** Erases what started before then, here and in the engine. */
+function eraseBefore(ms) {
+  history.erase(ms);
+  engine.erase(ms);
+  send("line", past());
+}
+
+/** Erases what is older than the person wants to keep. */
+function tidy() {
+  const from = since(prefs.now.keep);
+  if (from && !quitting) eraseBefore(from);
+}
+
+/** `cache`, `history` or `all`, which starts Pipa again as if new. */
+async function erase(what) {
+  if (what === "cache") await clearCache(DATA, session.defaultSession);
+  if (what === "history") eraseBefore(Date.now());
+  if (what !== "all") return true;
+  autostart(false);
+  quitting = true;
+  await stop();
+  await clearAll(DATA, session.defaultSession);
+  app.relaunch({ args: app.isPackaged ? [] : [app.getAppPath()] });
+  app.exit();
 }
 
 // Updates --------------------------------------------------------------------
@@ -146,6 +193,7 @@ function save(change) {
   try { prefs.save(change); } catch { send("line", { kind: "trouble", what: "unsaved", tv: "" }); }
   nativeTheme.themeSource = prefs.now.dark ? "dark" : "light";
   if (change.updates) look();
+  if (change.keep !== undefined) tidy();
   if (change.cover !== undefined && alive(board)) board.setFullScreen(prefs.now.cover);
   if (pinned && !prefs.now.pinned) place();
   shell();
@@ -286,7 +334,7 @@ function grab() {
 async function serve(req) {
   const url = new URL(req.url);
   if (url.host === "thumbnail") {
-    const jpeg = await picture(path.join(HOME, "data", "thumbnails"), url.pathname.slice(1));
+    const jpeg = await picture(path.join(DATA, "thumbnails"), url.pathname.slice(1));
     return jpeg ? new Response(jpeg, { headers: { "content-type": "image/jpeg", "cache-control": "max-age=86400" } }) : new Response(null, { status: 404 });
   }
   const file = path.normalize(path.join(DIST, decodeURIComponent(url.pathname)));
@@ -298,7 +346,7 @@ const ours = (e) => [win, board].some((w) => alive(w) && e.sender === w.webConte
 const on = (name, fn) => ipcMain.on(name, (e, value) => { if (ours(e)) fn(value, e); });
 const answer = (name, fn) => ipcMain.handle(name, (e, value) => (ours(e) ? fn(value) : null));
 // Each window asks for what was already said once it is ready to listen.
-on("news", (_v, e) => { for (const line of engine.said()) e.sender.send("line", line); });
+on("news", (_v, e) => { for (const line of [past(), engine.said()]) if (line) e.sender.send("line", line); });
 on("ready", shell);
 on("drawn", reveal);
 on("ask", (order) => { if (!engine.ask(order)) send("line", { kind: "trouble", what: "unsaved", tv: "" }); });
@@ -310,6 +358,7 @@ answer("join", async ({ tv, ip }) => {
   const screen_id = await screenOf(ip);
   return !!screen_id && engine.ask({ act: "screen", tv, screen_id });
 });
+answer("erase", erase);
 on("save", save);
 on("autostart", (yes) => { autostart(yes === true); shell(); });
 on("board", () => { showBoard(); if (!prefs.now.pinned) hide(); });
@@ -339,9 +388,16 @@ app.on("before-quit", (e) => {
   e.preventDefault();
   if (alive(board)) save(left());
   quitting = true;
+  stop().finally(() => app.quit());
+});
+
+/** Hides everything and waits for the last viewings to be kept. */
+async function stop() {
   open = false;
   rest();
   grabbed?.stop();
   for (const w of [win, board]) if (alive(w)) w.hide();
-  engine.end().finally(() => app.quit());
-});
+  shorts.end();
+  await engine.end();
+  history.close();
+}

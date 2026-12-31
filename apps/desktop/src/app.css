@@ -73,15 +73,21 @@ html[data-window="card"] {
   background: transparent;
 }
 
-/* The body has the size of the card, and the transform ties to it whatever is fixed on
-   screen: veils and dialogs cover the card, not the transparent window around it. */
+/* The body has the size of the card. */
 [data-window="card"] body {
   flex: none;
   width: 21.5rem;
   height: var(--card-height, 420px);
   background: transparent;
-  transform: translate(0);
+  position: relative;
   user-select: none;
+}
+
+/* The transform ties to the body whatever is fixed on screen: the dialog and its veil
+   cover the card, not the transparent window around it. Only while there is one, because
+   it would also push the tooltips away from their buttons. */
+[data-window="card"] body:has([role="alertdialog"]) {
+  transform: translate(0);
 }
 
 [data-window="card"] body > .fixed.inset-0 {

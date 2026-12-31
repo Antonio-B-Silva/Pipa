@@ -6,6 +6,17 @@ namespace link.follower
 /// long to reach the TV.
 const WAIT_MS: u64 = 10000
 
+/// What a follower tells whoever holds it, the moment it happens.
+@derive(Eq, Show)
+pub enum Heard {
+    /// What is on changed: `live.json` has it.
+    Changed,
+    /// A viewing began or went on, as it was kept.
+    Viewing { entry: core.store.Entry },
+    /// Something else to pass on, already in words.
+    Line { text: str },
+}
+
 fn now_ms() -> u64 needs { std.sys.Clock } { (std.time.wall_ns() / 1000000).to_u64() }
 
 /// Opens a session. The token lasts about two weeks, so each start gets a new one.
@@ -26,7 +37,7 @@ pub fn tell(screen: lounge.Screen, mut session: lounge.Session, cmd: lounge.Comm
 
 /// Follows the TV until `stop`; false when no TV has that name. `desk` keeps
 /// two followers of one program from writing the same file at once.
-pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>, say: |str| -> ()) -> bool needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } fails { std.sys.IoError, std.Malformed, std.json.Bad, link.net.Problem, lounge.BadAnswer } {
+pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>, heard: std.sync.Channel<Heard>, say: |str| -> ()) -> bool needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } fails { std.sys.IoError, std.Malformed, std.json.Bad, link.net.Problem, lounge.BadAnswer } {
     let found: Option<lounge.Screen> = .None
     for tv in core.store.load_tvs()? { if tv.name == name { found = .Some(tv.clone()) } }
     let .Some(saved) = found else { return false }
@@ -51,7 +62,7 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
         // Some videos never tell their channel; ask a few times and go on.
         if w.video_id.len() > 0 && w.about.channel_id.is_empty() && asked < 3 {
             asked += 1
-            w.about = link.net.about(w.video_id) catch { _ => link.watch.unknown() }
+            w.about = known(w.video_id) ?? (link.net.about(w.video_id) catch { _ => link.watch.unknown() })
             if w.about.channel_id.len() > 0 || asked == 3 { say("${w.about.title} | ${w.about.channel} | ${lounge.watch_url(w.video_id)}\n") }
         }
         // The window may be saving this very moment; then the last rules stay.
@@ -68,7 +79,7 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
             }
             say(if sent { "  -> order sent: ${w.pending}\n" } else { "  -> the TV did not get the order\n" })
         }
-        if link.watch.so_far(mut w, link.hour.now_ms(hour)) is .Some(open) { keep(desk, open, say) }
+        if link.watch.so_far(mut w, link.hour.now_ms(hour)) is .Some(open) { keep(desk, heard, open, say) }
         if w.for_kids != told {
             told = w.for_kids
             say(if told { if w.has_remote { "YouTube for kids: blocking and swapping pause the video with the TV's remote.\n" } else { "YouTube for kids: to block, first allow the remote: remote ${name} TV-IP\n" } } else { "The TV is back to regular YouTube.\n" })
@@ -77,7 +88,7 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
             // Off and only closed look the same to YouTube; the TV itself tells.
             if checked_ms == 0 || now_ms() > checked_ms + 30000 || now_ms() < checked_ms { w.asleep = !link.remote.awake(r); checked_ms = now_ms() }
         } else { checked_ms = 0 }
-        speak(desk, by_pc(link.watch.beat_of(w, by, link.hour.now_ms(hour)), now_ms()))
+        speak(desk, heard, by_pc(link.watch.beat_of(w, by, link.hour.now_ms(hour)), now_ms()))
 
         let news: Result<Vec<lounge.Message>, link.net.Problem> = try { lounge.parse_messages(link.net.Web.send(lounge.poll_request(screen, session), WAIT_MS)?) catch { _ => fail link.net.Problem.Offline("odd answer") } }
         match news {
@@ -85,7 +96,7 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
                 lounge.acknowledge(mut session, list)
                 for m in list {
                     let before = w.video_id.clone()
-                    if link.watch.observe(mut w, m.event, link.hour.now_ms(hour)) is .Some(done) { keep(desk, done, say) }
+                    if link.watch.observe(mut w, m.event, link.hour.now_ms(hour)) is .Some(done) { keep(desk, heard, done, say) }
                     if w.video_id != before { asked = 0 }
                     if m.event is .Disconnected(why) {
                         if why != "crayolaUnsupported" { say("(the TV said it disconnected: ${why})\n") }
@@ -98,7 +109,7 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
             .Err(_) => loop {
                 if stop.wait_timeout(5000000000) { break }
                 if (try connect(screen, "pipa-follow")).ok() is .Some((fresh_screen, fresh, again)) {
-                    for m in again { if link.watch.observe(mut w, m.event, link.hour.now_ms(hour)) is .Some(done) { keep(desk, done, say) } }
+                    for m in again { if link.watch.observe(mut w, m.event, link.hour.now_ms(hour)) is .Some(done) { keep(desk, heard, done, say) } }
                     hour = link.hour.ask()
                     asked_ms = link.hour.now_ms(hour)
                     screen = fresh_screen
@@ -108,9 +119,9 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
             },
         }
     }
-    if link.watch.so_far(mut w, link.hour.now_ms(hour)) is .Some(open) { keep(desk, open, say) }
+    if link.watch.so_far(mut w, link.hour.now_ms(hour)) is .Some(open) { keep(desk, heard, open, say) }
     // Gone: whoever comes next need not wait for the silence.
-    speak(desk, core.store.Beat { at_ms: 0, ..link.watch.beat_of(w, by, 0) })
+    speak(desk, heard, core.store.Beat { at_ms: 0, ..link.watch.beat_of(w, by, 0) })
     true
 }
 
@@ -120,19 +131,28 @@ pub fn by_pc(b: core.store.Beat, pc_ms: u64) -> core.store.Beat {
     core.store.Beat { at_ms: pc_ms, place_ms: if b.place_ms > 0 && pc_ms > ago { pc_ms - ago } else { 0 }, ..b.clone() }
 }
 
-fn speak(desk: std.sync.Mutex<u64>, b: core.store.Beat) needs { std.sys.Fs } { desk.with { mut _n => core.store.beat(b) catch { _ => {} } } }
+fn speak(desk: std.sync.Mutex<u64>, heard: std.sync.Channel<Heard>, b: core.store.Beat) needs { std.sys.Fs } {
+    desk.with { mut _n => core.store.beat(b) catch { _ => {} } }
+    let _ = heard.try_send(.Changed)
+}
 
 /// Saves a viewing. A file busy for a moment must not stop the follower: the
 /// open viewing is saved again within seconds.
-fn keep(desk: std.sync.Mutex<u64>, e: core.store.Entry, say: |str| -> ()) needs { std.sys.Fs } {
-    let kept = false
-    desk.with { mut _n => kept = saved(e) catch { _ => false } }
-    if !kept { say("Could not save the history now.\n") }
+fn keep(desk: std.sync.Mutex<u64>, heard: std.sync.Channel<Heard>, e: core.store.Entry, say: |str| -> ()) needs { std.sys.Fs } {
+    let kept: Option<core.store.Entry> = .None
+    let failed = false
+    desk.with { mut _n => kept = core.store.save_entry(e) catch { _ => { failed = true; .None } } }
+    if failed { say("Could not save the history now.\n") }
+    if kept is .Some(entry) { let _ = heard.try_send(.Viewing(entry.clone())) }
 }
 
-fn saved(e: core.store.Entry) -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
-    core.store.save_entry(e)?
-    true
+/// The title and channel of a video seen lately, without asking YouTube again.
+fn known(video_id: str) -> Option<link.net.About> needs { std.sys.Fs } {
+    let seen: Vec<core.store.Entry> = core.store.load_recent() catch { _ => [] }
+    for e in seen {
+        if e.video_id == video_id && e.channel_id.len() > 0 { return .Some(link.net.About { title: e.title.clone(), channel: e.channel.clone(), channel_id: e.channel_id.clone() }) }
+    }
+    .None
 }
 
 /// Which button the parent pressed.
@@ -161,18 +181,18 @@ pub fn press(tv: str, for_kids: bool, key: Key) -> bool needs { std.sys.Fs, std.
 
 /// Follows every linked TV, each on its own. When a TV or a remote comes or
 /// goes, they all start again with the new list.
-pub fn keep_all(who: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>) needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
+pub fn keep_all(who: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>, heard: std.sync.Channel<Heard>) needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
     let me = "${who}-${(std.time.wall_ns() / 1000000).to_u64()}"
     let list = roster() ?? []
-    while !stop.is_cancelled() { list = until_changed(list, me, stop, desk) }
+    while !stop.is_cancelled() { list = until_changed(list, me, stop, desk, heard) }
 }
 
 /// Follows these TVs until the list changes; the new list.
-fn until_changed(list: Vec<(str, str)>, me: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>) -> Vec<(str, str)> needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
+fn until_changed(list: Vec<(str, str)>, me: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>, heard: std.sync.Channel<Heard>) -> Vec<(str, str)> needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
     let next = list.clone()
     scope {
         let turn = std.tasks.scope_token()
-        let work = fork { all_of(list, me, turn, desk) }
+        let work = fork { all_of(list, me, turn, desk, heard) }
         while !stop.wait_timeout(1000000000) {
             // A file busy for a moment says nothing: keep going.
             let now = roster() ?? list.clone()
@@ -184,9 +204,9 @@ fn until_changed(list: Vec<(str, str)>, me: str, stop: std.tasks.CancelToken, de
     next
 }
 
-fn all_of(list: Vec<(str, str)>, me: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>) needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
+fn all_of(list: Vec<(str, str)>, me: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>, heard: std.sync.Channel<Heard>) needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
     let n = std.num.max(list.len(), 1)
-    std.tasks.for_n_unordered(n, n) { i => if i < list.len() { follow_one(list[i].0, me, stop, desk) } }
+    std.tasks.for_n_unordered(n, n) { i => if i < list.len() { follow_one(list[i].0, me, stop, desk, heard) } }
 }
 
 /// The name of each TV with what changes how it is reached.
@@ -205,12 +225,12 @@ fn roster() -> Option<Vec<(str, str)>> needs { std.sys.Fs } {
 }
 
 /// Follows one TV whenever nobody else does, such as Pipa in a terminal.
-fn follow_one(tv: str, me: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>) needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
+fn follow_one(tv: str, me: str, stop: std.tasks.CancelToken, desk: std.sync.Mutex<u64>, heard: std.sync.Channel<Heard>) needs { std.sys.Fs, std.sys.Clock, std.sys.Process, link.net.Web, std.tasks.Tasks } {
     while !stop.is_cancelled() {
         let taken = false
         let beats: Vec<core.store.Beat> = core.store.load_beats() catch { _ => [] }
         for b in beats { if b.tv == tv && b.by != me && core.store.fresh(b, (std.time.wall_ns() / 1000000).to_u64()) { taken = true } }
-        if !taken { let _ = follow(tv, me, stop, desk) { _line => {} } catch { _ => false } }
+        if !taken { let _ = follow(tv, me, stop, desk, heard) { _line => {} } catch { _ => false } }
         let _ = stop.wait_timeout(5000000000)
     }
 }
