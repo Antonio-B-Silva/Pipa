@@ -1,0 +1,133 @@
+/// The requests of the Lounge protocol and how to read their answers.
+///
+/// Still pure: a caller sends each `Request` with any HTTP client.
+namespace lounge
+
+pub const BASE_URL: str = "https://www.youtube.com/api/lounge"
+
+/// A request to send. A `form` of `.None` is a GET; otherwise a POST with an
+/// `application/x-www-form-urlencoded` body. `url` can hold the lounge token,
+/// so keep it out of logs.
+@derive(Eq)
+pub struct Request { url: str, form: Option<str> }
+
+/// A paired TV. `screen_id` lasts; the token is renewed from it.
+@derive(std.Json, Eq)
+pub struct Screen { screen_id: str, token: str, name: str }
+
+/// An open session with a TV.
+@derive(Eq)
+pub struct Session { sid: str, gsid: str, last_index: u64, next_rid: u64 }
+
+pub struct BadCode {}
+/// The answer did not have what the protocol promises.
+pub struct BadAnswer { what: str }
+
+/// Trades the code shown on the TV for a `Screen`.
+pub fn pair_request(code: str) -> Request fails { BadCode } {
+    let digits = ""
+    for i in 0..code.len() {
+        let b = code.byte(i)
+        if b >= '0' && b <= '9' {
+            digits.push(code[i..i + 1])
+        } else if b != ' ' && b != '-' {
+            fail BadCode {}
+        }
+    }
+    if digits.len() < 6 || digits.len() > 20 { fail BadCode {} }
+    Request { url: "${BASE_URL}/pairing/get_screen", form: .Some("pairing_code=${digits}") }
+}
+
+pub fn read_pairing(body: str) -> Screen fails { std.json.Bad } {
+    let bytes = std.bytes.of_str(body)
+    read_screen(std.json.Cursor.new(bytes).field("screen")?)?
+}
+
+/// Asks for a new token, which the TV's id is enough to get.
+pub fn refresh_request(s: Screen) -> Request {
+    let form = ""
+    add_param(mut form, "screen_ids", s.screen_id)
+    Request { url: "${BASE_URL}/pairing/get_lounge_token_batch", form: .Some(form) }
+}
+
+/// Keeps the name the TV was given here.
+pub fn read_refresh(body: str, old: Screen) -> Screen fails { std.json.Bad, BadAnswer } {
+    let bytes = std.bytes.of_str(body)
+    let list = std.json.Cursor.new(bytes).field("screens")?
+    while list.next_elem()? is .Some(item) {
+        let s = read_screen(item)?
+        if s.screen_id == old.screen_id {
+            return Screen { screen_id: s.screen_id.clone(), token: s.token.clone(), name: old.name.clone() }
+        }
+    }
+    fail BadAnswer { what: "screen" }
+}
+
+fn read_screen(c: std.json.Cursor) -> Screen fails { std.json.Bad } {
+    Screen { screen_id: c.field("screenId")?.as_str()?, token: c.field("loungeToken")?.as_str()?, name: c.str_or("name", "")? }
+}
+
+/// Opens a session. Does not change what the TV shows.
+///
+/// `device_id` tells remotes apart: give each program its own, or one takes the
+/// place of the other.
+pub fn connect_request(s: Screen, app_name: str, device_id: str) -> Request {
+    let form = "app=web&mdx-version=3&device=REMOTE_CONTROL&capabilities=que,dsdtr,atp,vsp&magnaKey=cloudPairedDevice&ui=false&theme=cl&count=0"
+    add_param(mut form, "deviceContext", "user_agent=dunno&window_width_points=&window_height_points=&os_name=android&ms=")
+    add_param(mut form, "name", app_name)
+    add_param(mut form, "id", device_id)
+    add_param(mut form, "loungeIdToken", s.token)
+    Request { url: "${BASE_URL}/bc/bind?RID=1&VER=8&CVER=1&auth_failure_option=send_error", form: .Some(form) }
+}
+
+pub fn open_session(messages: Vec<Message>) -> Session fails { BadAnswer } {
+    let s = Session { sid: "", gsid: "", last_index: 0, next_rid: 2 }
+    for i in 0..messages.len() {
+        match messages[i].event {
+            .SessionId(sid) => { s.sid = sid.clone() },
+            .GSessionId(gsid) => { s.gsid = gsid.clone() },
+            _ => {},
+        }
+    }
+    if s.sid.is_empty() { fail BadAnswer { what: "SID" } }
+    if s.gsid.is_empty() { fail BadAnswer { what: "gsessionid" } }
+    acknowledge(mut s, messages)
+    s
+}
+
+/// Records what was received, so the next poll asks only for what is new.
+pub fn acknowledge(mut s: Session, messages: Vec<Message>) {
+    for i in 0..messages.len() {
+        if messages[i].index > s.last_index { s.last_index = messages[i].index }
+    }
+}
+
+/// Waits for news. `CI=1` asks the server to answer as soon as it has any,
+/// instead of streaming on one connection.
+pub fn poll_request(screen: Screen, s: Session) -> Request {
+    let q = "RID=rpc&VER=8&CVER=1&CI=1&TYPE=xmlhttp&AID=${s.last_index}"
+    push_session(mut q, screen, s)
+    Request { url: "${BASE_URL}/bc/bind?${q}", form: .None }
+}
+
+/// `ofs` is the command's place in the session; without it the TV drops it.
+pub fn command_request(screen: Screen, mut s: Session, cmd: Command) -> Request fails { BadVideoId } {
+    let form = "count=1&ofs=${s.next_rid - 1}&${encode_command(cmd)?}"
+    let q = "RID=${s.next_rid}&VER=8&CVER=1&AID=${s.last_index}"
+    push_session(mut q, screen, s)
+    s.next_rid += 1
+    Request { url: "${BASE_URL}/bc/bind?${q}", form: .Some(form) }
+}
+
+fn push_session(mut q: str, screen: Screen, s: Session) {
+    q.push("&device=REMOTE_CONTROL&app=youtube-desktop&v=2")
+    add_param(mut q, "SID", s.sid)
+    add_param(mut q, "gsessionid", s.gsid)
+    add_param(mut q, "loungeIdToken", screen.token)
+}
+
+/// Appends `key=value`, encoded, to a query or form that may already have fields.
+pub fn add_param(mut s: str, key: str, value: str) {
+    if s.len() > 0 { s.push("&") }
+    std.url.push_query(mut s, key, value)
+}

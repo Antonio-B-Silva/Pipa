@@ -1,0 +1,206 @@
+/// What Pipa knows while it runs, shared by the page and the TVs, and what it
+/// decides when a video starts.
+namespace nucleo.hub
+
+pub struct Tv { name: str, mode: nucleo.rules.Mode }
+
+pub struct Hub { tvs: Vec<Tv>, choices: Vec<nucleo.store.Choice>, history: Vec<nucleo.store.Entry>, videos: Vec<nucleo.store.Banned> = [], master: Option<nucleo.rules.Mode> = .None }
+
+/// What to do about a video, and the note its history entry gets.
+@derive(Eq, Show)
+pub struct Act { command: Option<lounge.Command>, note: str }
+
+pub fn open() -> Hub needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let s = nucleo.store.load_settings()?
+    let tvs: Vec<Tv> = []
+    for screen in nucleo.store.load_tvs()? {
+        // A new TV only records: Pipa never interferes before being told to.
+        let mode = nucleo.rules.Mode.RecordOnly
+        for m in s.modes {
+            if m.tv == screen.name { mode = read_mode(m.mode) ?? .RecordOnly }
+        }
+        tvs.push(Tv { name: screen.name.clone(), mode })
+    }
+    Hub { tvs, choices: s.choices.clone(), history: nucleo.store.load_history()?, videos: s.videos.clone(), master: read_mode(s.master) }
+}
+
+pub fn read_mode(s: str) -> Option<nucleo.rules.Mode> {
+    match s {
+        "record" => .Some(.RecordOnly),
+        "filter" => .Some(.Filter),
+        "strict" => .Some(.Strict),
+        "stop" => .Some(.Stop),
+        _ => .None,
+    }
+}
+
+pub fn mode_name(m: nucleo.rules.Mode) -> str {
+    match m { .RecordOnly => "record", .Filter => "filter", .Strict => "strict", .Stop => "stop" }
+}
+
+/// The mode in force on a TV: the general one, when set, beats its own.
+pub fn mode_of(h: Hub, tv: str) -> nucleo.rules.Mode {
+    if h.master is .Some(m) { return m }
+    for t in h.tvs { if t.name == tv { return t.mode } }
+    .RecordOnly
+}
+
+pub fn set_mode(mut h: Hub, tv: str, mode: nucleo.rules.Mode) needs { std.sys.Fs } fails { std.sys.IoError, std.NotFound } {
+    let at: Option<u64> = .None
+    for i in 0..h.tvs.len() { if h.tvs[i].name == tv { at = .Some(i) } }
+    let .Some(i) = at else { fail std.NotFound {} }
+    h.tvs[i].mode = mode
+    save(h)?
+}
+
+/// Sets the mode that overrides every TV, or takes it back with `.None`.
+pub fn set_master(mut h: Hub, mode: Option<nucleo.rules.Mode>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    h.master = mode
+    save(h)?
+}
+
+/// Saves a choice. One for every TV replaces those of single TVs.
+pub fn choose(mut h: Hub, c: nucleo.store.Choice) needs { std.sys.Fs } fails { std.sys.IoError } {
+    h.choices = with_choice(h.choices, c)
+    save(h)?
+}
+
+pub fn with_choice(all: Vec<nucleo.store.Choice>, c: nucleo.store.Choice) -> Vec<nucleo.store.Choice> {
+    let kept = without_choice(all, c.tv, c.channel_id)
+    kept.push(c.clone())
+    kept
+}
+
+pub fn without_choice(all: Vec<nucleo.store.Choice>, tv: str, channel_id: str) -> Vec<nucleo.store.Choice> {
+    let kept: Vec<nucleo.store.Choice> = []
+    for old in all {
+        if old.channel_id != channel_id || (tv.len() > 0 && old.tv != tv) { kept.push(old.clone()) }
+    }
+    kept
+}
+
+fn save(h: Hub) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let modes: Vec<nucleo.store.TvMode> = []
+    for t in h.tvs { modes.push(nucleo.store.TvMode { tv: t.name.clone(), mode: mode_name(t.mode) }) }
+    nucleo.store.save_settings(nucleo.store.Settings { modes, choices: h.choices.clone(), videos: h.videos.clone(), master: if h.master is .Some(m) { mode_name(m) } else { "" } })?
+}
+
+/// Blocks one video on every TV.
+pub fn ban(mut h: Hub, b: nucleo.store.Banned) needs { std.sys.Fs } fails { std.sys.IoError } {
+    h.videos = with_video(h.videos, b)
+    save(h)?
+}
+
+pub fn unban(mut h: Hub, video_id: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    h.videos = without_video(h.videos, video_id)
+    save(h)?
+}
+
+pub fn with_video(all: Vec<nucleo.store.Banned>, b: nucleo.store.Banned) -> Vec<nucleo.store.Banned> {
+    let kept = without_video(all, b.video_id)
+    kept.push(b.clone())
+    kept
+}
+
+pub fn without_video(all: Vec<nucleo.store.Banned>, video_id: str) -> Vec<nucleo.store.Banned> {
+    let kept: Vec<nucleo.store.Banned> = []
+    for old in all { if old.video_id != video_id { kept.push(old.clone()) } }
+    kept
+}
+
+pub fn banned(all: Vec<nucleo.store.Banned>, video_id: str) -> bool {
+    for b in all { if b.video_id == video_id { return true } }
+    false
+}
+
+fn as_rules(h: Hub) -> Vec<nucleo.rules.Rule> {
+    let out: Vec<nucleo.rules.Rule> = []
+    for c in h.choices {
+        let choice: nucleo.rules.Choice = match c.choice {
+            "allow" => .Allow,
+            "swap" => .SwapFor(c.video_id.clone()),
+            _ => .Block,
+        }
+        out.push(nucleo.rules.Rule { tv: if c.tv.is_empty() { .None } else { .Some(c.tv.clone()) }, channel_id: c.channel_id.clone(), choice })
+    }
+    out
+}
+
+/// Decides about a video that is on `tv`.
+pub fn judge(h: Hub, tv: str, video_id: str, channel_id: str) -> Act {
+    if mode_of(h, tv) == .Stop { return Act { command: .Some(lounge.Command.Pause), note: "parado" } }
+    // A video blocked by itself loses even where its channel is approved.
+    if banned(h.videos, video_id) && mode_of(h, tv) != .RecordOnly {
+        return Act { command: .Some(instead(h, as_rules(h), tv)), note: "bloqueado" }
+    }
+    // A video the parent picked as a replacement always plays; judging its
+    // channel could swap it again, forever.
+    for c in h.choices {
+        if c.choice == "swap" && c.video_id == video_id { return Act { command: .None, note: "" } }
+    }
+    let all = as_rules(h)
+    match nucleo.rules.decide(all, mode_of(h, tv), tv, channel_id) {
+        .Play => Act { command: .None, note: "" },
+        .PlayAndReview => Act { command: .None, note: "" },
+        .SwapFor(id) => if banned(h.videos, id) { Act { command: .Some(instead(h, all, tv)), note: "bloqueado" } } else { Act { command: .Some(lounge.Command.PlayVideo(id.clone())), note: "trocado" } },
+        .Skip => Act { command: .Some(instead(h, all, tv)), note: "bloqueado" },
+        .SkipAndReview => Act { command: .Some(instead(h, all, tv)), note: "espera" },
+    }
+}
+
+/// What plays in place of a blocked video: of the videos from approved
+/// channels already seen, the one seen longest ago. With none, the TV pauses.
+fn instead(h: Hub, all: Vec<nucleo.rules.Rule>, tv: str) -> lounge.Command {
+    let best = ""
+    let best_ms = std.u64.MAX
+    for e in h.history {
+        if nucleo.rules.decide(all, .Strict, tv, e.channel_id) != .Play || banned(h.videos, e.video_id) { continue }
+        let last: u64 = 0
+        for other in h.history {
+            if other.video_id == e.video_id && other.started_ms > last { last = other.started_ms }
+        }
+        if last < best_ms {
+            best = e.video_id.clone()
+            best_ms = last
+        }
+    }
+    if best.is_empty() { .Pause } else { .PlayVideo(best) }
+}
+
+/// Takes back the choices about a channel: on one TV, or everywhere when `tv`
+/// is empty.
+pub fn forget(mut h: Hub, tv: str, channel_id: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    h.choices = without_choice(h.choices, tv, channel_id)
+    save(h)?
+}
+
+/// The choice in force about a channel on a TV: its own, or the general one.
+pub fn choice_for(choices: Vec<nucleo.store.Choice>, tv: str, channel_id: str) -> Option<nucleo.store.Choice> {
+    let general: Option<nucleo.store.Choice> = .None
+    let own: Option<nucleo.store.Choice> = .None
+    for c in choices {
+        if c.channel_id != channel_id { continue }
+        if c.tv.is_empty() { general = .Some(c.clone()) } else if c.tv == tv { own = .Some(c.clone()) }
+    }
+    if own.is_some() { own } else { general }
+}
+
+/// How strict a TV is by the file; one never set only records.
+pub fn mode_in(s: nucleo.store.Settings, tv: str) -> nucleo.rules.Mode {
+    if read_mode(s.master) is .Some(m) { return m }
+    for m in s.modes { if m.tv == tv { return read_mode(m.mode) ?? .RecordOnly } }
+    .RecordOnly
+}
+
+/// The last video of a TV that may still play, before `video_id`, leaving out
+/// the ones in `skip`.
+pub fn before(seen: Vec<nucleo.store.Entry>, s: nucleo.store.Settings, tv: str, video_id: str, skip: Vec<str>) -> Option<nucleo.store.Entry> {
+    if mode_in(s, tv) == .Stop { return .None }
+    for e in nucleo.stats.of_tv(seen, tv) {
+        if e.video_id == video_id || skip.contains(e.video_id) || banned(s.videos, e.video_id) { continue }
+        let rule = choice_for(s.choices, tv, e.channel_id)
+        if rule is .Some(c) { if c.choice != "allow" { continue } } else if mode_in(s, tv) == .Strict { continue }
+        return .Some(e.clone())
+    }
+    .None
+}

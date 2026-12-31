@@ -1,0 +1,129 @@
+import { Badge, Button, ErrorBoundary, Sheet, Sidebar, toast, Toaster, useMotionTransitions } from "@antoniobsilva/ui";
+import { BanIcon, HomeIcon, MonitorIcon, SettingsIcon, VideoIcon } from "@antoniobsilva/icons";
+import { AnimatePresence, motion } from "motion/react";
+import { type ReactNode, useEffect, useState } from "react";
+import { LuzDaTv, Rabiola } from "../comum";
+import type { Entry } from "../contas";
+import { go, type Page, type Pipa, type Shell, usePipa, useShell } from "../estado";
+import { TV } from "../tv";
+import { Config } from "./Config";
+import { Detalhe } from "./Detalhe";
+import { Inicio } from "./Inicio";
+import { Regras } from "./Regras";
+import { type Crumb, Topo } from "./Topo";
+import { Tvs } from "./Tvs";
+import { Videos } from "./Videos";
+
+export const BADGE = { success: "success", neutral: "secondary", warning: "warning", destructive: "destructive" } as const;
+
+export interface PageProps { p: Pipa; shell: Shell; open: (e: Entry, swap?: boolean) => void }
+
+const PAGES: { id: Page; name: string; icon: ReactNode; Page: (props: PageProps) => ReactNode }[] = [
+  { id: "inicio", name: "Início", icon: <HomeIcon />, Page: Inicio },
+  { id: "videos", name: "Vídeos", icon: <VideoIcon />, Page: Videos },
+  { id: "regras", name: "Regras", icon: <BanIcon />, Page: Regras },
+  { id: "tvs", name: "TVs", icon: <MonitorIcon />, Page: Tvs },
+  { id: "config", name: "Configurações", icon: <SettingsIcon />, Page: Config },
+];
+
+export function Painel() {
+  const shell = useShell();
+  return shell && <Moldura shell={shell} />;
+}
+
+function Moldura({ shell }: { shell: Shell }) {
+  const p = usePipa(shell.tv);
+  const t = useMotionTransitions();
+  const [seen, setSeen] = useState<{ e: Entry; swap: boolean } | null>(null);
+  const small = useSmall(shell.text);
+  const narrow = shell.narrow || small;
+  // Recolhida, tudo se alinha pelo meio da coluna dos ícones.
+  const middle = narrow ? "justify-center px-0" : "";
+  const here = PAGES.find((o) => o.id === shell.page) ?? PAGES[0];
+  const where = `${here.id} ${shell.sub}`;
+  const inside = here.id === "config" ? shell.sub === "chave" && "Chave geral" : here.id === "tvs" && p.news?.tvs.includes(shell.sub) && shell.sub;
+  const trail: Crumb[] = [
+    ...(here.id === "inicio" ? [] : [{ name: "Início", open: () => go("inicio") }]),
+    { name: here.name, open: inside ? () => go(here.id) : undefined },
+    ...(inside ? [{ name: inside }] : []),
+  ];
+  useEffect(() => { if (p.notice) toast.error(p.notice, { id: "aviso" }); }, [p.notice]);
+
+  return (
+    <Sidebar.Provider collapsed={narrow} onCollapsedChange={(on) => window.pipa.save({ narrow: on })}>
+      <div className="flex h-screen bg-background text-foreground">
+        <Sidebar.Root className="shrink-0">
+          <Sidebar.Header className={`h-14 ${middle}`}>
+            <span className="flex items-center gap-2">
+              <Rabiola flying={p.state === "playing"} className="size-8" />
+              {!narrow && <span className="font-display text-lg font-medium">Pipa</span>}
+            </span>
+          </Sidebar.Header>
+          <Sidebar.Content>
+            <Sidebar.Group>
+              {PAGES.map((o) => (
+                <Sidebar.Item key={o.id} icon={o.icon} active={o === here} badge={o.id === "regras" && p.settings.choices.length + p.settings.videos.length > 0 ? <Badge size="sm">{p.settings.choices.length + p.settings.videos.length}</Badge> : undefined} onClick={() => go(o.id)}>
+                  {o.name}
+                </Sidebar.Item>
+              ))}
+            </Sidebar.Group>
+          </Sidebar.Content>
+          <Sidebar.Footer className={`flex items-center gap-2 ${middle || "justify-between"}`}>
+            {!narrow && <LuzDaTv p={p} />}
+            {!small && <Sidebar.Trigger />}
+          </Sidebar.Footer>
+        </Sidebar.Root>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topo p={p} shell={shell} trail={trail} />
+          <main className="relative min-w-0 flex-1 overflow-y-auto p-6 [scrollbar-gutter:stable]" key={where}>
+            <ErrorBoundary resetKeys={[where]}>
+              <AnimatePresence mode="wait">
+                <motion.div className="@container" initial={{ opacity: 0, y: t.distance }} animate={{ opacity: 1, y: 0, transition: t.overlay }}>
+                  <here.Page p={p} shell={shell} open={(e, swap = false) => setSeen({ e, swap })} />
+                </motion.div>
+              </AnimatePresence>
+            </ErrorBoundary>
+          </main>
+        </div>
+      </div>
+      <Detalhe p={p} seen={seen} close={() => setSeen(null)} />
+      <Conexao p={p} />
+      <Toaster position="bottom-right" />
+    </Sidebar.Provider>
+  );
+}
+
+const NARROW = { default: 899, large: 1012, larger: 1124 };
+
+/** Em janela estreita a barra fica só com os ícones; com texto maior, antes. */
+function useSmall(text: Shell["text"]) {
+  const query = `(max-width: ${NARROW[text]}px)`;
+  const [small, setSmall] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const m = matchMedia(query);
+    const on = () => setSmall(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [query]);
+  return small;
+}
+
+/** Sem rede nada é bloqueado: fica na tela até voltar ou ser dispensado. */
+function Conexao({ p }: { p: Pipa }) {
+  const [away, setAway] = useState(false);
+  useEffect(() => setAway(false), [p.net]);
+  const back = p.net === "reconnected";
+  return (
+    <Sheet.Root open={p.net !== "online" && !away} onOpenChange={(on: boolean) => setAway(!on)}>
+      <Sheet.Content snapPoints={[0.42]}>
+        <Sheet.Header>
+          <span className="mb-2"><Badge variant={back ? "success" : "destructive"}>{back ? "Conectado" : TV.offline.label}</Badge></span>
+          <Sheet.Title>{back ? "A internet voltou" : TV.offline.title}</Sheet.Title>
+          <Sheet.Description>{back ? "O Pipa volta a acompanhar as TVs em alguns segundos." : TV.offline.text}</Sheet.Description>
+        </Sheet.Header>
+        {!back && <Sheet.Footer><Button variant="outline" onClick={() => setAway(true)}>Entendi</Button></Sheet.Footer>}
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}

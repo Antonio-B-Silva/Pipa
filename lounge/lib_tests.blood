@@ -1,0 +1,49 @@
+namespace lounge
+
+test "a handshake gives both session ids" {
+    let got = parse_messages("52\n[[0,[\"c\",\"SID1\",\"\",8]]\n,[1,[\"S\",\"GS1\"]]\n]\n")?
+    assert got.len() == 2
+    assert got[0].event == Event.SessionId("SID1")
+    assert got[1].event == Event.GSessionId("GS1")
+}
+
+test "now playing carries the video and its position" {
+    let got = parse_messages("9\n[[7,[\"nowPlaying\",{\"videoId\":\"jNQXAC9IVRw\",\"currentTime\":\"1.5\",\"duration\":\"19\",\"state\":\"1\"}]]]")?
+    assert got[0].index == 7
+    assert got[0].event == Event.NowPlaying { video_id: "jNQXAC9IVRw", position_ms: 1500, duration_ms: 19000, state: .Playing }
+}
+
+test "several frames, unknown events and acknowledgements" {
+    let got = parse_messages("8\n[0,-1,0]\n30\n[[3,[\"noop\"]]]\n40\n[[4,[\"loungeScreenDisconnected\",{}]]]\n")?
+    assert got.len() == 2
+    assert got[0].event == Event.Unknown("noop")
+    assert got[1].event == Event.Disconnected("")
+    let why = parse_messages(r#"[[6,["loungeScreenDisconnected",{"reason":"crayolaUnsupported"}]],[7,["loungeScreenDisconnected"]]]"#)?
+    assert why[0].event == Event.Disconnected("crayolaUnsupported")
+    assert why[1].event == Event.Disconnected("")
+}
+
+test "an idle TV reports no video" {
+    let got = parse_messages("9\n[[2,[\"nowPlaying\",{}]]]")?
+    assert got[0].event == Event.NowPlaying { video_id: "", position_ms: 0, duration_ms: 0, state: .Stopped }
+}
+
+test "a damaged body is an error, not a crash" {
+    assert (try parse_messages("20\n[[1,[\"nowPl")).is_err()
+}
+
+test "swapping a video builds the playlist command" {
+    let body = encode_command(.PlayVideo("jNQXAC9IVRw"))?
+    assert body.contains("req0__sc=setPlaylist")
+    assert body.contains("req0_videoId=jNQXAC9IVRw")
+    assert (try encode_command(.PlayVideo("x&req1=evil"))).is_err()
+}
+
+test "a TV on YouTube for kids is told apart" {
+    let kids = parse_messages(r#"[[2,["loungeStatus",{"devices":"[{\"deviceInfo\":\"{\\\"clientName\\\":\\\"TVHTML5_FOR_KIDS\\\"}\"}]"}]]]"#)?
+    let plain = parse_messages(r#"[[2,["loungeStatus",{"devices":"[{\"deviceInfo\":\"{\\\"clientName\\\":\\\"TVHTML5\\\"}\"}]"}]]]"#)?
+    assert kids[0].event == Event.Screen { for_kids: true, present: true } && plain[0].event == Event.Screen { for_kids: false, present: true }
+    // Seen with the TV off: only remotes are left.
+    let alone = parse_messages(r#"[[2,["loungeStatus",{"devices":"[{\"type\":\"REMOTE_CONTROL\",\"app\":\"web\"}]"}]]]"#)?
+    assert alone[0].event == Event.Screen { for_kids: false, present: false }
+}

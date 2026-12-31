@@ -1,0 +1,35 @@
+# Uma etiqueta como v0.1.0 na main testa, gera e publica a versão estável.
+name: Versão
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Conferir a etiqueta
+        shell: pwsh
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'A etiqueta precisa apontar para um commit da main.' }
+          $versao = (Get-Content tela/package.json -Raw | ConvertFrom-Json).version
+          if ("v$versao" -ne $env:GITHUB_REF_NAME) { throw "tela/package.json diz $versao, e a etiqueta, $env:GITHUB_REF_NAME." }
+      - uses: ./.github/actions/blood
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tela/package-lock.json
+      - name: Testar e gerar
+        shell: powershell
+        run: .\gerar.ps1 -Testar -Zip
+      - name: Publicar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME saida/Pipa-windows-x64.zip saida/SHA256SUMS.txt --title "Pipa $env:GITHUB_REF_NAME" --generate-notes --verify-tag

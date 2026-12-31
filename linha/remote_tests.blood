@@ -1,0 +1,12 @@
+namespace linha.remote
+
+test "the answers of the remote" {
+    let r = nucleo.store.Remote { tv: "Quarto", ip: "10.0.0.2", token: "", pin: "" }
+    assert read(r, "ok|123|AB\r\n") == .Done(nucleo.store.Remote { tv: "Quarto", ip: "10.0.0.2", token: "123", pin: "AB" })
+    assert read(r, "negado\n") == .Denied && read(r, "sem-resposta") == .Silent && read(r, "outra-tv") == .Changed && read(r, "") == .Broken
+}
+
+test "a TV that does not answer, or sleeps, is off" {
+    assert !answers(28, "") && !answers(0, "{\"device\":{\"PowerState\":\"standby\"}}")
+    assert answers(0, "{\"device\":{\"PowerState\":\"on\"}}") && answers(7, "")
+}

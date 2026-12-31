@@ -1,0 +1,10 @@
+/// Questions about the history that the engine asks.
+namespace nucleo.stats
+
+/// The viewings of one TV, or of all of them when `tv` is empty, newest first.
+pub fn of_tv(all: Vec<nucleo.store.Entry>, tv: str) -> Vec<nucleo.store.Entry> {
+    let out: Vec<nucleo.store.Entry> = []
+    for e in all { if tv.is_empty() || e.tv == tv { out.push(e.clone()) } }
+    out.sort_by_key({ e => std.u64.MAX - e.started_ms })
+    out
+}

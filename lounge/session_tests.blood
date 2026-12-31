@@ -1,0 +1,39 @@
+namespace lounge
+
+fn tv() -> Screen { Screen { screen_id: "s1", token: "a/b+c", name: "Quarto" } }
+
+test "a pairing code may have spaces and dashes" {
+    assert pair_request("123 456-789 012")?.form == .Some("pairing_code=123456789012")
+    assert (try pair_request("12345")).is_err()
+    assert (try pair_request("123456&x=1")).is_err()
+}
+
+test "pairing and renewing keep the same TV" {
+    let s = read_pairing(r#"{"screen":{"screenId":"s1","loungeToken":"T1","expiration":"1","name":"YouTube on TV"}}"#)?
+    assert s == Screen { screen_id: "s1", token: "T1", name: "YouTube on TV" }
+    let n = read_refresh(r#"{"screens":[{"screenId":"zz","loungeToken":"no"},{"screenId":"s1","loungeToken":"T2","expiration":2}]}"#, tv())?
+    assert n == Screen { screen_id: "s1", token: "T2", name: "Quarto" }
+    let missing: Option<Screen> = try read_refresh(r#"{"screens":[]}"#, tv())
+    assert missing.is_none()
+}
+
+test "a session acknowledges what it received" {
+    let s = open_session(parse_messages(r#"[[0,["c","SID1","",8]],[1,["S","GS1"]],[5,["noop"]]]"#)?)?
+    let url = poll_request(tv(), s).url
+    assert url == "https://www.youtube.com/api/lounge/bc/bind?RID=rpc&VER=8&CVER=1&CI=1&TYPE=xmlhttp&AID=5&device=REMOTE_CONTROL&app=youtube-desktop&v=2&SID=SID1&gsessionid=GS1&loungeIdToken=a%2Fb%2Bc"
+    assert (try open_session([])).is_err()
+}
+
+test "each command gets its own number" {
+    let s = Session { sid: "x", gsid: "y", last_index: 0, next_rid: 2 }
+    assert command_request(tv(), mut s, .Pause)?.url.contains("RID=2&")
+    assert command_request(tv(), mut s, .Next)?.url.contains("RID=3&")
+}
+
+test "connecting and renewing send every field apart" {
+    let c = connect_request(tv(), "Pipa", "pipa-teste")
+    assert c.url == "https://www.youtube.com/api/lounge/bc/bind?RID=1&VER=8&CVER=1&auth_failure_option=send_error"
+    let .Some(form) = c.form else { assert false; return }
+    assert form.contains("&theme=cl&") && form.contains("&name=Pipa&id=pipa-teste&loungeIdToken=a%2Fb%2Bc")
+    assert refresh_request(tv()).form == .Some("screen_ids=s1")
+}

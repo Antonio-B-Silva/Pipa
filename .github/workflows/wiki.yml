@@ -1,0 +1,27 @@
+# A wiki é escrita em docs/wiki, com revisão, e copiada para a aba Wiki.
+name: Wiki
+on:
+  push:
+    branches: [main]
+    paths: ['docs/wiki/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: wiki
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki"
+          rsync -a --delete --exclude .git docs/wiki/ "$RUNNER_TEMP/wiki/"
+          cd "$RUNNER_TEMP/wiki"
+          # Na aba Wiki, um link com .md abriria o texto puro.
+          sed -i -E 's/\]\(([A-Za-z-]+)\.md\)/](\1)/g' *.md
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs: atualiza a wiki (${GITHUB_SHA::7})"
+          git push

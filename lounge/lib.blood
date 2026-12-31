@@ -1,0 +1,169 @@
+/// YouTube Lounge client for Blood: the protocol a phone uses to follow and
+/// drive the YouTube app on a TV. Unofficial, and not affiliated with YouTube.
+///
+/// This file is pure: it turns response bodies into events and commands into
+/// form bodies. It never opens a connection.
+namespace lounge
+
+/// What the player on the TV is doing.
+@derive(Copy, Eq, Show)
+pub enum PlayState {
+    Stopped,
+    Playing,
+    Paused,
+    Starting,
+    Advertisement,
+    Other { code: i64 },
+}
+
+/// Maps the numeric state the TV sends.
+pub fn play_state(code: i64) -> PlayState {
+    if code == 1 { return .Playing }
+    if code == 2 { return .Paused }
+    if code == 3 { return .Starting }
+    if code == 1081 { return .Advertisement }
+    if code == -1 || code == 0 { return .Stopped }
+    .Other(code)
+}
+
+/// Something the TV reported.
+@derive(Eq, Show)
+pub enum Event {
+    /// First half of a session handshake.
+    SessionId { sid: str },
+    /// Second half of a session handshake.
+    GSessionId { gsid: str },
+    /// A video is loaded. `video_id` is empty when nothing is.
+    NowPlaying { video_id: str, position_ms: u64, duration_ms: u64, state: PlayState },
+    /// The queue changed. On joining, this is all a TV says of the video that is
+    /// already loaded: not whether it plays.
+    PlaylistModified { video_id: str },
+    /// The loaded video moved, paused or ended.
+    StateChange { position_ms: u64, duration_ms: u64, state: PlayState },
+    /// The TV says a remote was dropped. A TV on YouTube for kids repeats it with
+    /// the reason `crayolaUnsupported` while the session goes on receiving news.
+    Disconnected { reason: str },
+    /// What the TV is running. YouTube for kids, the app or a child's profile,
+    /// reports what plays but was seen to ignore every command. `present` is false
+    /// when no TV is in the session: it is off, or YouTube is closed on it.
+    Screen { for_kids: bool, present: bool },
+    /// Anything this version does not interpret.
+    Unknown { name: str },
+}
+
+/// An event with its position in the session, used to acknowledge it.
+@derive(Eq, Show)
+pub struct Message { index: u64, event: Event }
+
+/// Reads every message in a `bc/bind` response body.
+///
+/// The body alternates a decimal length and a JSON array. Both are JSON
+/// values, so the lengths are skipped rather than trusted.
+pub fn parse_messages(body: str) -> Vec<Message> fails { std.json.Bad } {
+    let out: Vec<Message> = []
+    let bytes = std.bytes.of_str(body)
+    let docs = std.json.Cursor.new(bytes)
+    while docs.next_doc()? is .Some(doc) {
+        if doc.kind()? != .Array { continue }
+        let items = doc
+        while items.next_elem()? is .Some(item) {
+            // A command is acknowledged with bare numbers, not messages.
+            if item.kind()? != .Array { continue }
+            out.push(Message { index: item.index(0)?.as_u64()?, event: parse_event(item.index(1)?)? })
+        }
+    }
+    out
+}
+
+fn parse_event(c: std.json.Cursor) -> Event fails { std.json.Bad } {
+    let name = c.index(0)?.as_str()?
+    match name {
+        "c" => .SessionId(c.index(1)?.as_str()?),
+        "S" => .GSessionId(c.index(1)?.as_str()?),
+        "nowPlaying" => {
+            let p = c.index(1)?
+            .NowPlaying {
+                video_id: p.str_or("videoId", "")?,
+                position_ms: millis(p.str_or("currentTime", "0")?),
+                duration_ms: millis(p.str_or("duration", "0")?),
+                state: state_of(p)?,
+            }
+        },
+        "onStateChange" => {
+            let p = c.index(1)?
+            .StateChange {
+                position_ms: millis(p.str_or("currentTime", "0")?),
+                duration_ms: millis(p.str_or("duration", "0")?),
+                state: state_of(p)?,
+            }
+        },
+        "loungeStatus" => {
+            let devices = c.index(1)?.str_or("devices", "")?
+            .Screen { for_kids: devices.contains("TVHTML5_FOR_KIDS"), present: devices.contains("LOUNGE_SCREEN") || devices.contains("TVHTML5") }
+        },
+        "playlistModified" => .PlaylistModified(c.index(1)?.str_or("videoId", "")?),
+        "loungeScreenDisconnected" => .Disconnected(read_reason(c)?),
+        _ => .Unknown(name),
+    }
+}
+
+fn state_of(p: std.json.Cursor) -> PlayState fails { std.json.Bad } {
+    play_state(std.num.parse_i64(p.str_or("state", "-1")?) ?? -1)
+}
+
+/// The TV sends times as decimal seconds in a string, such as "12.345".
+fn millis(seconds: str) -> u64 {
+    let s = std.num.parse_f64(seconds) ?? 0.0
+    if s > 0.0 && s < 1000000000.0 { (s * 1000.0).to_u64() } else { 0 }
+}
+
+/// Something to ask the TV to do.
+@derive(Eq, Show)
+pub enum Command {
+    Play,
+    Pause,
+    Next,
+    /// Asks the TV to report what is on, answered by a `NowPlaying`.
+    Report,
+    SeekTo { seconds: u64 },
+    /// Replaces the queue with one video and starts it.
+    PlayVideo { video_id: str },
+}
+
+pub struct BadVideoId { id: str }
+
+/// The command part of the form body; `command_request` adds its place in line.
+pub fn encode_command(cmd: Command) -> str fails { BadVideoId } {
+    match cmd {
+        .Play => "req0__sc=play",
+        .Pause => "req0__sc=pause",
+        .Next => "req0__sc=next",
+        .Report => "req0__sc=getNowPlaying",
+        .SeekTo(s) => "req0__sc=seekTo&req0_newTime=${s}",
+        .PlayVideo(id) => {
+            if !is_video_id(id) { fail BadVideoId { id: id.clone() } }
+            "req0__sc=setPlaylist&req0_videoId=${id}"
+        },
+    }
+}
+
+/// True for the 11 characters of a YouTube video id.
+pub fn is_video_id(id: str) -> bool {
+    if id.len() != 11 { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        let ok = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-' || b == '_'
+        if !ok { return false }
+    }
+    true
+}
+
+/// The address of a video, for people.
+pub fn watch_url(video_id: str) -> str { "https://www.youtube.com/watch?v=${video_id}" }
+
+/// The payload is sometimes missing.
+fn read_reason(c: std.json.Cursor) -> str fails { std.json.Bad } {
+    let rest = c
+    let _name = rest.next_elem()?
+    if rest.next_elem()? is .Some(p) { p.str_or("reason", "")? } else { "" }
+}

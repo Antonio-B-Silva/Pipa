@@ -1,0 +1,25 @@
+name: Defeito
+description: Algo não funcionou como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Não envie arquivos da pasta `dados`, códigos de TV nem o histórico da sua casa.
+  - type: textarea
+    id: aconteceu
+    attributes: { label: O que aconteceu, description: E o que você esperava. }
+    validations: { required: true }
+  - type: textarea
+    id: passos
+    attributes: { label: Como repetir }
+    validations: { required: true }
+  - type: input
+    id: versao
+    attributes: { label: Versão do Pipa, placeholder: 0.1.0 }
+    validations: { required: true }
+  - type: input
+    id: tv
+    attributes: { label: Marca e ano da TV }
+  - type: dropdown
+    id: perfil
+    attributes: { label: Perfil aberto na TV, options: [Normal, Infantil, Não sei] }

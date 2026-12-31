@@ -1,0 +1,18 @@
+# Dados de quem usa: histórico, códigos e autorizações das TVs. Nunca vão ao repositório.
+dados/
+
+# Gerados
+/Pipa/
+/saida/
+.blood/
+node_modules/
+dist/
+*.exe
+*.dll
+*.pdb
+*.lib
+*.exp
+*.o
+*.obj
+*.zip
+*.log

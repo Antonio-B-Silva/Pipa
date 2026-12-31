@@ -1,0 +1,10 @@
+Package {
+    name: "motor"
+    version: "0.1.0"
+    entry: "motor.main"
+    deps: [
+        Dep { name: "lounge", caps: [] }
+        Dep { name: "nucleo", caps: [.Clock, .Fs] }
+        Dep { name: "linha", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+}

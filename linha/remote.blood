@@ -1,0 +1,54 @@
+/// The TV's own remote control, over the home network. It works whatever is on
+/// screen, YouTube for kids included, which refuses orders through YouTube.
+namespace linha.remote
+
+@derive(Eq, Show)
+pub enum Answer { Done(nucleo.store.Remote), Denied, Silent, Changed, Broken }
+
+@derive(std.Json)
+struct Press { ip: str, token: str, pin: str, key: str }
+
+/// Presses a key such as `KEY_PAUSE`, or only introduces Pipa when `key` is
+/// empty. The first time, the TV asks on screen and waits for a yes.
+pub fn press(r: nucleo.store.Remote, key: str) -> Answer needs { std.sys.Process } {
+    let cmd = std.sys.command("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+    // The program that starts Pipa may keep the script somewhere else.
+    for a in ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "if ($$env:PIPA_CONTROLE) { & $$env:PIPA_CONTROLE } else { & .\\linha\\controle.ps1 }"] { cmd.args.push(a.clone()) }
+    let ask = std.json.encode(Press { ip: r.ip.clone(), token: r.token.clone(), pin: r.pin.clone(), key: key.clone() })
+    let said: Option<str> = try {
+        let child = std.sys.spawn_stdin(cmd)?
+        // Closed even when the write fails: a child left open would leak.
+        let wrote: Option<()> = try { std.sys.PipeChild.write_all(mut child, std.bytes.of_str(ask))? }
+        let out = std.sys.PipeChild.close(move child)?
+        if wrote.is_none() { "" } else { out.stdout.clone() }
+    }
+    read(r, said ?? "")
+}
+
+/// False when the TV does not answer on the home network, or says it sleeps.
+/// Anything unclear counts as awake.
+pub fn awake(r: nucleo.store.Remote) -> bool needs { std.sys.Process } {
+    let cmd = std.sys.command("C:\\Windows\\System32\\curl.exe")
+    for a in ["-q", "--silent", "--max-time", "2", "http://${r.ip}:8001/api/v2/"] { cmd.args.push(a.clone()) }
+    let out: Option<(u64, str)> = try {
+        let child = std.sys.spawn_stdin(cmd)?
+        let done = std.sys.PipeChild.close(move child)?
+        match done.status { .Code(c) => (c.to_u64(), done.stdout.clone()), _ => (0, "") }
+    }
+    let (code, said) = out ?? (0, "")
+    answers(code, said)
+}
+
+/// 28 is curl giving up on the wait.
+fn answers(code: u64, said: str) -> bool { code != 28 && !said.contains("\"PowerState\":\"standby\"") }
+
+fn read(r: nucleo.store.Remote, said: str) -> Answer {
+    let line = said.trim()
+    if line == "negado" { return .Denied }
+    if line == "sem-resposta" { return .Silent }
+    if line == "outra-tv" { return .Changed }
+    let parts: Vec<str> = []
+    for p in line.split("|") { parts.push(p.clone()) }
+    if parts.len() != 3 || parts[0] != "ok" { return .Broken }
+    .Done(nucleo.store.Remote { tv: r.tv.clone(), ip: r.ip.clone(), token: parts[1].clone(), pin: parts[2].clone() })
+}
