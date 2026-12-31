@@ -31,4 +31,10 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME release/Pipa-windows-x64.zip release/SHA256SUMS.txt --title "Pipa $env:GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: |
+          # The notes are this version's section of the changelog.
+          $version = [regex]::Escape($env:GITHUB_REF_NAME.TrimStart('v'))
+          $notes = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $version\b[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          if (-not $notes) { throw 'CHANGELOG.md has no section for this version.' }
+          Set-Content notes.md $notes -Encoding utf8
+          gh release create $env:GITHUB_REF_NAME release/Pipa-windows-x64.zip release/SHA256SUMS.txt --title "Pipa $env:GITHUB_REF_NAME" --notes-file notes.md --verify-tag
