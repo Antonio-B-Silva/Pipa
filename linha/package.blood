@@ -1,9 +1,0 @@
-Package {
-    name: "linha"
-    version: "0.1.0"
-    deps: [
-        Dep { name: "lounge", caps: [] }
-        Dep { name: "nucleo", caps: [.Clock, .Fs] }
-        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-    ]
-}

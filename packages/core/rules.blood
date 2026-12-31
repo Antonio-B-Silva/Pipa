@@ -1,0 +1,59 @@
+/// The parent's choices, and what they mean for a video that just started.
+namespace core.rules
+
+/// How strict one TV is.
+@derive(Copy, Eq, Show)
+pub enum Mode {
+    /// Only keeps the history. Also the "adult mode".
+    RecordOnly,
+    /// Blocks what was blocked; new channels play and wait for review.
+    Filter,
+    /// Only approved channels play.
+    Strict,
+    /// Nothing plays.
+    Stop,
+}
+
+@derive(Eq, Show)
+pub enum Choice { Allow, Block, SwapFor { video_id: str } }
+
+/// A choice about a channel, on one TV or, when `tv` is `.None`, on all.
+@derive(Eq, Show)
+pub struct Rule { tv: Option<str>, channel_id: str, choice: Choice }
+
+@derive(Eq, Show)
+pub enum Decision {
+    Play,
+    /// Plays, and the channel goes to the review list.
+    PlayAndReview,
+    Skip,
+    /// Does not play, and the channel goes to the review list.
+    SkipAndReview,
+    SwapFor { video_id: str },
+}
+
+/// Decides about a channel. A rule for this TV beats a rule for all TVs, and
+/// among equals the last one wins.
+pub fn decide(rules: Vec<Rule>, mode: Mode, tv: str, channel_id: str) -> Decision {
+    if mode == .RecordOnly { return .Play }
+    if mode == .Stop { return .Skip }
+    let general: Option<u64> = .None
+    let own: Option<u64> = .None
+    for i in 0..rules.len() {
+        if rules[i].channel_id != channel_id { continue }
+        if rules[i].tv is .Some(name) {
+            if name == tv { own = .Some(i) }
+        } else {
+            general = .Some(i)
+        }
+    }
+    let pick = if own.is_some() { own } else { general }
+    let .Some(i) = pick else {
+        return if mode == .Strict { .SkipAndReview } else { .PlayAndReview }
+    }
+    match rules[i].choice {
+        .Allow => .Play,
+        .Block => .Skip,
+        .SwapFor(id) => .SwapFor(id.clone()),
+    }
+}

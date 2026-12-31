@@ -1,0 +1,340 @@
+// Pipa on Windows: the tray card and the board. Engine.exe is the one that talks to the
+// TVs.
+const { app, BrowserWindow, Menu, Tray, ipcMain, nativeTheme, net, protocol, screen } = require("electron");
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { scan, screenOf } = require("./finder.cjs");
+const { EDGE, clamp, corner } = require("./place.cjs");
+const { picture } = require("./thumbnails.cjs");
+const { Engine } = require("./engine.cjs");
+const { Prefs } = require("./prefs.cjs");
+const { Updates } = require("./updates.cjs");
+
+const PROJECT = path.join(__dirname, "..", "..", "..");
+const DIST = path.join(__dirname, "..", "dist");
+// Once packaged, the engine and the icon sit beside the program; here, in their own
+// folders.
+const PARTS = app.isPackaged
+  ? { engine: path.join(process.resourcesPath, "Engine.exe"), remote: path.join(process.resourcesPath, "remote.ps1"), icon: path.join(process.resourcesPath, "pipa.ico") }
+  : { engine: path.join(PROJECT, "Engine.exe"), remote: path.join(PROJECT, "packages", "link", "remote.ps1"), icon: path.join(PROJECT, "packages", "brand", "pipa.ico") };
+const HOME = home();
+// The card's window is larger than the card and transparent, so the card can grow and
+// move without resizing anything. Clicks go through the empty part.
+const WIN = { width: 480, height: 900 };
+// Started by Windows, Pipa stays in the tray and does not open the board.
+const QUIET = "--tray";
+// Started right after an update.
+const UPDATED = "--updated";
+const LOOK_MS = 6 * 3600e3;
+
+/** The folder that holds `data/`: the project's, the one beside the program, or the
+    user's. */
+function home() {
+  if (process.env.PIPA_HOME) return process.env.PIPA_HOME;
+  if (!app.isPackaged) return PROJECT;
+  const near = path.dirname(path.dirname(process.execPath));
+  return fs.existsSync(path.join(near, "data")) ? near : path.join(app.getPath("appData"), "Pipa");
+}
+
+fs.mkdirSync(path.join(HOME, "data"), { recursive: true });
+app.setPath("userData", path.join(HOME, "data", "electron"));
+app.setAppUserModelId("br.com.antoniobsilva.pipa");
+protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: true, secure: true } }]);
+if (!app.requestSingleInstanceLock()) app.quit();
+else app.whenReady().then(start);
+
+let win, board, tray, engine, prefs, grabbed, versions;
+let size = { width: 344, height: 420 };
+let at = null;
+let closedAt = 0;
+let open = false;
+let quitting = false;
+let leaving = false;
+let watching = null;
+let solid = false;
+
+// The engine and the timers still speak while the program quits.
+const alive = (w) => !!w && !w.isDestroyed();
+const send = (name, value) => { for (const w of [win, board]) if (alive(w)) w.webContents.send(name, value); };
+
+function start() {
+  prefs = new Prefs(path.join(HOME, "data", "preferences.json"));
+  if (app.isPackaged) {
+    versions = new Updates({ program: path.dirname(process.execPath), script: path.join(process.resourcesPath, "swap.ps1"), version: app.getVersion(), fetch: (url, how) => net.fetch(url, how) });
+    // A version that is ready goes in now, before any window.
+    if (prefs.now.updates && versions.swap(process.argv.includes(QUIET) ? QUIET : "")) return app.exit();
+    versions.on("change", fresh);
+    setTimeout(() => { versions.tidy(); look(); }, 20000);
+    setInterval(look, LOOK_MS);
+  }
+  nativeTheme.themeSource = prefs.now.dark ? "dark" : "light";
+  protocol.handle("pipa", serve);
+  Menu.setApplicationMenu(null);
+
+  win = page("card", {
+    ...WIN, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
+    skipTaskbar: true, alwaysOnTop: true, hasShadow: false,
+  });
+  win.setIgnoreMouseEvents(true);
+  win.on("blur", () => { if (!prefs.now.pinned && !grabbed && !leaving) hide(); });
+  win.on("close", (e) => { if (!quitting) { e.preventDefault(); hide(); } });
+
+  tray = new Tray(PARTS.icon);
+  tray.setToolTip("Pipa");
+  // Clicking the icon already took the focus from the card and closed it: do not reopen.
+  tray.on("click", () => { if (open) hide(); else if (Date.now() - closedAt > 400) show(); });
+  tray.on("right-click", () => tray.popUpContextMenu(menu()));
+
+  engine = new Engine(PARTS.engine, HOME, PARTS.remote);
+  let warned = false;
+  engine.on("line", (line) => {
+    send("line", line);
+    if (line.kind === "news") warned = false;
+    if (!line.stuck || warned) return;
+    warned = true;
+    tray.displayBalloon({ iconType: "warning", title: "O Pipa parou de acompanhar as TVs", content: "O antivírus pode ter retirado uma parte dele. Abra o Pipa para ver como resolver." });
+  });
+  app.on("second-instance", showBoard);
+  screen.on("display-metrics-changed", place);
+  screen.on("display-removed", place);
+  if (!process.argv.includes(QUIET)) showBoard();
+  if (process.argv.includes(UPDATED)) tray.displayBalloon({ iconType: "info", title: "Pipa atualizado", content: `Agora é a versão ${app.getVersion()}.` });
+}
+
+// Updates --------------------------------------------------------------------
+
+const look = () => { if (prefs.now.updates) versions.look(); };
+
+function fresh() {
+  shell();
+  if (versions.now.step === "ready") tray.displayBalloon({ iconType: "info", title: `Pipa ${versions.now.version} está pronto`, content: "Ele entra na próxima vez que o Pipa abrir. Para já, use Configurações." });
+}
+
+function page(name, options) {
+  const w = new BrowserWindow({
+    show: false, title: "Pipa", icon: PARTS.icon, ...options,
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: !app.isPackaged },
+  });
+  w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  w.webContents.on("will-navigate", (e) => e.preventDefault());
+  w.loadURL(`pipa://app/index.html#${name}`);
+  return w;
+}
+
+function menu() {
+  const pick = (label, key, value) => ({ label, type: "radio", checked: prefs.now[key] === value, click: () => save({ [key]: value }) });
+  return Menu.buildFromTemplate([
+    { label: "Abrir o painel", click: showBoard },
+    { label: open ? "Esconder o cartão" : "Mostrar o cartão", click: () => (open ? hide() : show()) },
+    { type: "separator" },
+    { label: "Cores", submenu: [pick("Papaya", "original", false), pick("Magenta", "original", true)] },
+    { label: "Tema", submenu: [pick("Claro", "dark", false), pick("Escuro", "dark", true)] },
+    { label: "Movimento", submenu: [pick("Normal", "motion", "full"), pick("Reduzido", "motion", "reduced"), pick("Desligado", "motion", "none")] },
+    { type: "separator" },
+    { label: "Sair do Pipa", click: leave },
+  ]);
+}
+
+function save(change) {
+  const { pinned } = prefs.now;
+  if (change.pinned !== undefined && change.at === undefined) change = { ...change, at: change.pinned ? at : null };
+  try { prefs.save(change); } catch { send("line", { kind: "trouble", what: "unsaved", tv: "" }); }
+  nativeTheme.themeSource = prefs.now.dark ? "dark" : "light";
+  if (change.updates) look();
+  if (change.cover !== undefined && alive(board)) board.setFullScreen(prefs.now.cover);
+  if (pinned && !prefs.now.pinned) place();
+  shell();
+}
+
+const shell = () => send("shell", { ...prefs.now, open, leaving, autostart: autostart(), version: app.getVersion(), fresh: versions?.now ?? null });
+
+/** Windows keeps this choice: it can also be changed over there. */
+function autostart(on) {
+  if (!app.isPackaged) return null;
+  const how = { path: process.execPath, args: [QUIET] };
+  if (on !== undefined) app.setLoginItemSettings({ ...how, openAtLogin: on, enabled: on });
+  return app.getLoginItemSettings(how).executableWillLaunchAtLogin;
+}
+
+function leave() {
+  leaving = true;
+  show();
+}
+
+/** Closing is not quitting, and nobody can know that the first time. */
+function tellOnce() {
+  if (prefs.now.told) return;
+  save({ told: true });
+  tray.displayBalloon({ iconType: "info", title: "O Pipa continua ligado", content: "Ele segue acompanhando as TVs em segundo plano. Para abrir de novo ou sair, use a Rabiola ao lado do relógio." });
+}
+
+// The board ------------------------------------------------------------------
+
+function showBoard() {
+  if (quitting) return;
+  if (alive(board)) {
+    if (board.isMinimized()) board.restore();
+    board.show();
+    return board.focus();
+  }
+  board = page("board", { ...bounds(), minWidth: 720, minHeight: 560, backgroundColor: ground() });
+  if (prefs.now.full) board.maximize();
+  if (prefs.now.cover) board.setFullScreen(true);
+  board.webContents.on("before-input-event", (e, key) => {
+    if (key.type !== "keyDown" || key.key !== "F11") return;
+    e.preventDefault();
+    save({ cover: !board.isFullScreen() });
+  });
+  // Closed, it gives its memory back; the card and the engine go on.
+  board.on("close", () => { if (!quitting) save(left()); });
+  board.on("closed", () => { board = null; if (!quitting) tellOnce(); });
+}
+
+/** Where the board was. In full screen it does not tell whether it was maximized before. */
+const left = () => ({ board: board.getNormalBounds(), full: board.isFullScreen() ? prefs.now.full : board.isMaximized() });
+
+// The theme's background, so that the window does not open with a flash.
+const ground = () => (prefs.now.dark ? (prefs.now.original ? "#0F0F0F" : "#232427") : prefs.now.original ? "#FFFFFF" : "#FBF8F2");
+
+/** The way it was left, if it still fits some display. */
+function bounds() {
+  const kept = prefs.now.board;
+  if (!kept) return { width: 1180, height: 820 };
+  const { workArea: a } = screen.getDisplayMatching(kept);
+  const seen = kept.x < a.x + a.width - 80 && kept.x + kept.width > a.x + 80 && kept.y >= a.y - 8 && kept.y < a.y + a.height - 60;
+  const { width, height } = kept;
+  return seen ? kept : { width: Math.min(width, a.width), height: Math.min(height, a.height) };
+}
+
+// The card -------------------------------------------------------------------
+
+function rest() {
+  clearInterval(watching);
+  watching = null;
+}
+
+// Clicks on the empty part around the card go to whatever is behind it.
+function feel() {
+  if (!alive(win)) return rest();
+  const p = screen.getCursorScreenPoint();
+  const over = !!at && p.x >= at.right - size.width && p.x < at.right && p.y >= at.bottom - size.height && p.y < at.bottom;
+  const now = open && (over || leaving || !!grabbed);
+  if (now !== solid) win.setIgnoreMouseEvents(!(solid = now));
+}
+
+function show() {
+  if (quitting || !alive(win)) return;
+  closedAt = 0;
+  open = true;
+  place();
+  win.show();
+  win.focus();
+  watching ??= setInterval(feel, 30);
+  feel();
+  shell();
+}
+
+function hide() {
+  if (!open) return;
+  open = false;
+  leaving = false;
+  closedAt = Date.now();
+  // The window only goes away after the card finishes leaving.
+  shell();
+}
+
+function place() {
+  if (!alive(win)) return;
+  const free = prefs.now.pinned ? prefs.now.at : null;
+  const area = free ? screen.getDisplayNearestPoint({ x: Math.round(free.right - 60), y: Math.round(free.bottom - 60) }).workArea : screen.getDisplayMatching(tray.getBounds()).workArea;
+  const corners = corner(area);
+  at = clamp(area, size, free?.right ?? corners.right, free?.bottom ?? corners.bottom);
+  move();
+}
+
+const move = () => alive(win) && win.setBounds({ x: at.right - WIN.width + EDGE, y: at.bottom - WIN.height + EDGE, ...WIN });
+
+function grab() {
+  if (grabbed) return;
+  const from = screen.getCursorScreenPoint();
+  const began = { ...at };
+  let moved = false;
+  const timer = setInterval(() => {
+    const now = screen.getCursorScreenPoint();
+    const dx = now.x - from.x, dy = now.y - from.y;
+    // A shaky hand during a click does not move the card.
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+    moved = true;
+    at = clamp(screen.getDisplayNearestPoint(now).workArea, size, began.right + dx, began.bottom + dy);
+    move();
+  }, 8);
+  grabbed = { stop() { clearInterval(timer); grabbed = null; if (moved) save({ pinned: true, at }); } };
+}
+
+// What the windows ask for ---------------------------------------------------
+
+async function serve(req) {
+  const url = new URL(req.url);
+  if (url.host === "thumbnail") {
+    const jpeg = await picture(path.join(HOME, "data", "thumbnails"), url.pathname.slice(1));
+    return jpeg ? new Response(jpeg, { headers: { "content-type": "image/jpeg", "cache-control": "max-age=86400" } }) : new Response(null, { status: 404 });
+  }
+  const file = path.normalize(path.join(DIST, decodeURIComponent(url.pathname)));
+  if (url.host !== "app" || !file.startsWith(DIST + path.sep)) return new Response(null, { status: 404 });
+  return net.fetch(pathToFileURL(file).href);
+}
+
+const ours = (e) => [win, board].some((w) => alive(w) && e.sender === w.webContents);
+const on = (name, fn) => ipcMain.on(name, (e, value) => { if (ours(e)) fn(value, e); });
+const answer = (name, fn) => ipcMain.handle(name, (e, value) => (ours(e) ? fn(value) : null));
+// Each window asks for what was already said once it is ready to listen.
+on("news", (_v, e) => { for (const line of engine.said()) e.sender.send("line", line); });
+on("ready", (_v, e) => {
+  shell();
+  if (alive(board) && e.sender === board.webContents) board.show();
+});
+on("ask", (order) => { if (!engine.ask(order)) send("line", { kind: "trouble", what: "unsaved", tv: "" }); });
+// One scan at a time, whoever asks.
+let scanning = null;
+answer("scan", () => (scanning ??= scan().finally(() => { scanning = null; })));
+// True when YouTube is open there: the engine then says how linking went.
+answer("join", async ({ tv, ip }) => {
+  const screen_id = await screenOf(ip);
+  return !!screen_id && engine.ask({ act: "screen", tv, screen_id });
+});
+on("save", save);
+on("autostart", (yes) => { autostart(yes === true); shell(); });
+on("board", () => { showBoard(); if (!prefs.now.pinned) hide(); });
+on("leave", leave);
+on("stay", hide);
+on("quit", () => app.quit());
+on("look", () => versions?.look());
+on("update", () => { if (versions?.swap()) app.quit(); });
+on("hide", () => { hide(); tellOnce(); });
+on("hidden", () => {
+  if (open) return;
+  win.hide();
+  rest();
+});
+on("size", ({ width, height }) => {
+  if (!(width > 0 && height > 0)) return;
+  size = { width: Math.round(width), height: Math.min(Math.round(height), WIN.height - 2 * EDGE) };
+  if (!grabbed) place();
+});
+on("grab", grab);
+on("drop", () => grabbed?.stop());
+on("tip", (text) => tray.setToolTip(text.slice(0, 120)));
+
+app.on("window-all-closed", () => {});
+app.on("before-quit", (e) => {
+  if (quitting || !engine) return;
+  e.preventDefault();
+  if (alive(board)) save(left());
+  quitting = true;
+  open = false;
+  rest();
+  grabbed?.stop();
+  for (const w of [win, board]) if (alive(w)) w.hide();
+  engine.end().finally(() => app.quit());
+});

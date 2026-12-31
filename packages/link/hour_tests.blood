@@ -1,0 +1,19 @@
+namespace link.hour
+
+test "reads the date of a web answer" {
+    assert read("Thu, 31 Dec 2026 18:31:02 GMT") == .Some(1798741862000)
+    assert read("Tue, 29 Feb 2028 00:00:00 GMT\r\n") == .Some(1835395200000)
+    assert read("Thu, 01 Jan 1970 00:00:00 GMT") == .Some(0)
+    assert read("") == .None && read("Thu, 31 Xxx 2026 18:31:02 GMT") == .None
+}
+
+test "a PC three hours ahead is not believed, one a second off is" {
+    assert right(20000000, 9200000) == 9200000
+    assert right(9201000, 9200000) == 9201000
+}
+
+test "a beat goes by the PC's clock, whatever the right hour is" {
+    let b = core.store.Beat { tv: "Quarto", at_ms: 10000, place_ms: 7000 }
+    let pc = link.follower.by_pc(b, 10810000)
+    assert pc.at_ms == 10810000 && pc.place_ms == 10807000
+}

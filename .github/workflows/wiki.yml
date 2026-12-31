@@ -1,4 +1,4 @@
-# A wiki é escrita em docs/wiki, com revisão, e copiada para a aba Wiki.
+# The wiki is written in docs/wiki, with review, and copied to the Wiki tab.
 name: Wiki
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 concurrency: wiki
 jobs:
-  copiar:
+  copy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -17,14 +17,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki"; then
-            echo "::warning::Crie a primeira página na aba Wiki e rode de novo."
+            echo "::warning::Create the first page in the Wiki tab and run again."
             exit 0
           fi
           rsync -a --delete --exclude .git docs/wiki/ "$RUNNER_TEMP/wiki/"
           cd "$RUNNER_TEMP/wiki"
-          # Na aba Wiki, um link com .md abriria o texto puro.
-          sed -i -E 's/\]\(([A-Za-z-]+)\.md\)/](\1)/g' *.md
+          # In the Wiki tab, a link ending in .md would open the raw text.
+          sed -i -E 's/\]\(([A-Za-z-]+)\.md(#[a-z-]+)?\)/](\1\2)/g' *.md
           git add -A
           git diff --cached --quiet && exit 0
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs: atualiza a wiki (${GITHUB_SHA::7})"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs: update the wiki (${GITHUB_SHA::7})"
           git push

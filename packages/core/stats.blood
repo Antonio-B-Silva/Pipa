@@ -1,0 +1,10 @@
+/// Questions about the history that the engine asks.
+namespace core.stats
+
+/// The viewings of one TV, or of all of them when `tv` is empty, newest first.
+pub fn of_tv(all: Vec<core.store.Entry>, tv: str) -> Vec<core.store.Entry> {
+    let out: Vec<core.store.Entry> = []
+    for e in all { if tv.is_empty() || e.tv == tv { out.push(e.clone()) } }
+    out.sort_by_key({ e => std.u64.MAX - e.started_ms })
+    out
+}

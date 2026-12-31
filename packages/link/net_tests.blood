@@ -1,0 +1,21 @@
+namespace link.net
+
+test "the status ends what curl prints" {
+    assert read_curl(0, "8\n[0]\n200")? == "8\n[0]"
+    let refused: Result<str, Problem> = try read_curl(0, "secret\n404")
+    assert refused == .Err(Problem.Refused(404))
+    let late: Result<str, Problem> = try read_curl(28, "\n000")
+    assert late == .Err(Problem.Quiet)
+}
+
+test "a value cannot add lines to the curl config" {
+    let c = curl_config(lounge.Request { url: "https://x/\"\nurl = \"https://evil", form: .None }, 1500)
+    assert c.contains("max-time = 2\n")
+    assert !c.contains("\nurl = \"https://evil")
+}
+
+test "title and channel come from oembed" {
+    provide { Web.Canned(r#"{"title":"Me at the zoo","author_name":"jawed","author_url":"https://www.youtube.com/@jawed"}"#) } {
+        assert about("jNQXAC9IVRw")? == About { title: "Me at the zoo", channel: "jawed", channel_id: "https://www.youtube.com/@jawed" }
+    }
+}

@@ -1,7 +1,9 @@
-# Wiki do Pipa
+# Pipa's wiki
 
-O Pipa mostra o que passa no YouTube das TVs de casa e aplica as suas regras a partir do computador.
+Pipa shows what plays on YouTube on the TVs at home and applies your rules from the computer.
 
-**Para usar:** [Instalação](Instalacao.md) · [Vincular a TV](Vincular-a-TV.md) · [Perfil infantil](Perfil-infantil.md) · [Regras e chave geral](Regras-e-chave-geral.md) · [Problemas comuns](Problemas-comuns.md)
+**Using it:** [Installation](Installation.md) · [YouTube setup](YouTube-setup.md) · [Link a TV](Link-a-TV.md) · [Kids profile](Kids-profile.md) · [Rules and master switch](Rules-and-master-switch.md) · [Troubleshooting](Troubleshooting.md)
 
-**Para desenvolver:** [Arquitetura](Arquitetura.md) · [Desenvolvimento](Desenvolvimento.md)
+**Developing it:** [Architecture](Architecture.md) · [Development](Development.md)
+
+The interface is in Brazilian Portuguese. These pages show each name as it is on the screen, with the translation beside it.

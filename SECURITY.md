@@ -1,9 +1,13 @@
-# Segurança
+# Security
 
-**Não abra uma issue pública para uma falha de segurança.** Use o [relato privado](https://github.com/Antonio-B-Silva/Pipa/security/advisories/new) e conte a versão, os passos e o que a falha permite.
+**Do not open a public issue for a security flaw.** Use a [private report](https://github.com/Antonio-B-Silva/Pipa/security/advisories/new) with the version, the steps and what the flaw allows.
 
-Só a versão estável mais recente recebe correções.
+Only the latest stable version receives fixes.
 
-## O que nunca compartilhar
+## Updates
 
-A pasta `dados/` guarda autorizações que permitem controlar a TV, além do histórico da casa. Não envie arquivos dela em issues nem em relatos. Se um arquivo vazou, remova o aparelho nas configurações da TV e do YouTube e vincule de novo.
+Automatic updates are off by default. When on, Pipa downloads the stable version from this repository and checks its SHA-256 against the `SHA256SUMS.txt` of the same release. That catches a damaged download. It would not catch a tampered release, because the program is not digitally signed yet.
+
+## What never to share
+
+The `data/` folder keeps permissions that can control the TV, besides the history of the home. Do not send its files in issues or reports. If one leaked, remove the device in the TV's and YouTube's settings and link again.

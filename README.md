@@ -1,190 +1,179 @@
-<a id="topo"></a>
+<a id="top"></a>
 
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="marca/rabiola-escuro.svg">
-    <img src="marca/rabiola-claro.svg" alt="Rabiola, a pipa mascote do projeto" width="96">
+    <source media="(prefers-color-scheme: dark)" srcset="packages/brand/signature-dark.svg">
+    <img src="packages/brand/signature-light.svg" alt="Pipa" width="300">
   </picture>
-  <h1>Pipa</h1>
-  <p>Ele voa, você segura a linha: veja e cuide do que passa no YouTube das TVs de casa.</p>
+  <p>It flies, you hold the line: see and look after what plays on YouTube on the TVs at home.</p>
   <p>
-    <a href="docs/wiki/Home.md"><strong>Explore a documentação »</strong></a><br><br>
-    <a href="#baixar">Baixar</a> ·
-    <a href="https://github.com/Antonio-B-Silva/Pipa/issues/new?template=defeito.yml">Relatar um defeito</a> ·
-    <a href="https://github.com/Antonio-B-Silva/Pipa/issues/new?template=ideia.yml">Sugerir uma ideia</a>
+    <a href="docs/wiki/Home.md"><strong>Explore the docs »</strong></a><br><br>
+    <a href="#download">Download</a> ·
+    <a href="https://github.com/Antonio-B-Silva/Pipa/issues/new?template=bug.yml">Report a bug</a> ·
+    <a href="https://github.com/Antonio-B-Silva/Pipa/issues/new?template=idea.yml">Suggest an idea</a>
   </p>
 </div>
 
 <div align="center">
 
-[![Testes](https://img.shields.io/github/actions/workflow/status/Antonio-B-Silva/Pipa/testes.yml?branch=main&style=for-the-badge&label=testes)](https://github.com/Antonio-B-Silva/Pipa/actions/workflows/testes.yml)
-[![Versão](https://img.shields.io/github/v/release/Antonio-B-Silva/Pipa?style=for-the-badge&label=vers%C3%A3o)](https://github.com/Antonio-B-Silva/Pipa/releases/latest)
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-FF5A1A?style=for-the-badge)](LICENSE)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Antonio-B-Silva/Pipa/tests.yml?branch=main&style=for-the-badge&label=tests)](https://github.com/Antonio-B-Silva/Pipa/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/github/v/release/Antonio-B-Silva/Pipa?style=for-the-badge&label=version)](https://github.com/Antonio-B-Silva/Pipa/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-FF5A1A?style=for-the-badge)](LICENSE)
 
 </div>
 
-![Painel do Pipa com o vídeo que está tocando na TV e o tempo de tela da semana](docs/capturas/inicio.png)
+![Pipa's dashboard with the video playing on the TV and the week's screen time](docs/screenshots/home.png)
 
 <details>
-  <summary>Índice</summary>
+  <summary>Table of contents</summary>
 
-- [Sobre o projeto](#sobre-o-projeto)
-- [Baixar](#baixar)
-- [Capturas de tela](#capturas-de-tela)
-- [Tecnologias](#tecnologias)
-- [Começando](#começando)
-- [Uso](#uso)
-- [Arquitetura](#arquitetura)
-- [Qualidade](#qualidade)
-- [Estado do projeto](#estado-do-projeto)
-- [Privacidade](#privacidade)
-- [Contribuindo](#contribuindo)
-- [Licença](#licença)
+- [About](#about)
+- [Download](#download)
+- [First steps](#first-steps)
+- [Screenshots](#screenshots)
+- [Repository](#repository)
+- [Development](#development)
+- [Project status](#project-status)
+- [Privacy](#privacy)
+- [Contributing](#contributing)
+- [License](#license)
 
 </details>
 
-## Sobre o projeto
+## About
 
-Limitar o YouTube em uma TV costuma depender da conta ou do perfil que está aberto nela. O Pipa segue a TV: guarda o que passou e aplica as suas regras em qualquer perfil, a partir do computador.
+Limiting YouTube on a TV usually depends on the account or profile open on it. Pipa follows the TV instead: it records what played and applies your rules in any profile, from your computer. "Pipa" is Portuguese for kite, and Rabiola, its tail, is the mascot.
 
-### Funcionalidades
+- History per TV, with title, channel, link, time, minutes watched and profile (kids or regular).
+- Rules per channel and per video: allow, block or swap for another video.
+- Four filters per TV: record only, filter, allowed only and stop everything.
+- A master switch that overrides every TV and later gives each one its own filter back.
+- A card beside the Windows clock with what is playing and its controls.
+- Light and dark themes, Papaya and Magenta colors, geometry, density, text size, contrast, motion and full screen.
+- Automatic updates, only if you ask for them.
 
-- Histórico por TV, com título, canal, link, horário, tempo assistido e perfil (infantil ou normal).
-- Regras por canal e por vídeo: liberar, bloquear ou trocar por outro vídeo.
-- Quatro filtros por TV: só gravar, filtrar, só liberados e parar tudo.
-- Chave geral, que sobrepõe a regra de todas as TVs e depois devolve cada uma ao que era.
-- Cartão ao lado do relógio do Windows, com o que está tocando e os controles.
-- Tema claro e escuro, cores Papaya e Magenta, tamanho do texto, contraste, densidade, animações e tela cheia.
+The interface is in Brazilian Portuguese for now. Code and docs are in English.
 
-## Baixar
+## Download
 
-**[Baixar a versão estável para Windows (64 bits)](https://github.com/Antonio-B-Silva/Pipa/releases/latest/download/Pipa-windows-x64.zip)** · [Todas as versões](https://github.com/Antonio-B-Silva/Pipa/releases)
+**[Download the stable version for Windows (64-bit)](https://github.com/Antonio-B-Silva/Pipa/releases/latest/download/Pipa-windows-x64.zip)** · [All versions](https://github.com/Antonio-B-Silva/Pipa/releases)
 
-1. Extraia a pasta inteira para um lugar fixo.
-2. Siga o `PRIMEIROS-PASSOS.txt` para vincular a TV.
-3. Abra `Pipa\Pipa.exe`.
+1. Extract the whole folder to a permanent place.
+2. Open `Pipa\Pipa.exe` and follow the first steps on the screen.
 
-O programa ainda não tem assinatura digital, então o Windows pode avisar na primeira abertura. Para conferir o arquivo, compare o resultado abaixo com o `SHA256SUMS.txt` da mesma versão:
+The program is not digitally signed yet, so Windows may warn you the first time and some antivirus programs may quarantine its engine ([what to do](docs/wiki/Troubleshooting.md)). To check the file, compare this result with the `SHA256SUMS.txt` of the same version:
 
 ```powershell
 Get-FileHash .\Pipa-windows-x64.zip -Algorithm SHA256
 ```
 
-## Capturas de tela
+## First steps
 
-| Vídeos | Regras |
+<img src="docs/media/welcome.gif" alt="Rabiola flies in, brakes and says hi" width="480">
+
+Rabiola welcomes you and helps you choose how Pipa looks, link a TV and pick its filter. There are two ways to link a TV, and neither needs a command line:
+
+- **Search the network.** Pipa finds the Samsung TVs that are on, and the TV asks whether to allow it.
+- **Type the code** the TV shows in **YouTube > Settings > Link with TV code**.
+
+The computer has to stay on for the rules to apply. Closing the window does not quit Pipa: it stays beside the clock. See [how to set up YouTube on the TV](docs/wiki/YouTube-setup.md).
+
+## Linking a TV, step by step
+
+[![The first access in ten numbered steps, from opening Pipa to seeing the TV on the dashboard](docs/media/first-access.gif)](docs/media/first-access.mp4)
+
+A one-minute walkthrough with captions in Portuguese. Click it to open the video and pause at any step. The app's screens are real; the TV is simulated.
+
+## Screenshots
+
+| First steps | Link a TV |
 | --- | --- |
-| ![Lista de vídeos com horário, TV, perfil e regra](docs/capturas/videos.png) | ![Regras por canal](docs/capturas/regras.png) |
-| **TVs** | **Chave geral** |
-| ![Estado e filtro de cada TV](docs/capturas/tvs.png) | ![Chave geral ligada em parar tudo](docs/capturas/chave.png) |
-| **Tema escuro** | **Cores Magenta** |
-| ![Painel no tema escuro](docs/capturas/inicio-escuro.png) | ![Painel com as cores Magenta](docs/capturas/inicio-magenta.png) |
+| ![Choosing theme, colors and geometry](docs/screenshots/first-steps.png) | ![Search the network or type the TV's code](docs/screenshots/link-tv.png) |
+| **Videos** | **Rules** |
+| ![Videos with time, TV, profile and rule](docs/screenshots/videos.png) | ![Rules per channel](docs/screenshots/rules.png) |
+| **TVs** | **Master switch** |
+| ![State and filter of each TV](docs/screenshots/tvs.png) | ![Master switch set to stop everything](docs/screenshots/master-switch.png) |
+| **Dark theme** | **Magenta colors** |
+| ![Dashboard in the dark theme](docs/screenshots/home-dark.png) | ![Dashboard in Magenta](docs/screenshots/home-magenta.png) |
 
-| Cartão da bandeja | Quando algo é parado | Aparência e acessibilidade |
+| Tray card | When something is stopped | Appearance and accessibility |
 | --- | --- | --- |
-| <img src="docs/capturas/cartao.png" alt="Cartão com o vídeo que está tocando" width="250"> | <img src="docs/capturas/cartao-parado.png" alt="Cartão com a Rabiola sobre o vídeo parado" width="250"> | <img src="docs/capturas/aparencia.png" alt="Opções de aparência e acessibilidade" width="520"> |
+| <img src="docs/screenshots/card.png" alt="Card with the video that is playing" width="250"> | <img src="docs/screenshots/card-stopped.png" alt="Card with Rabiola over the stopped video" width="250"> | <img src="docs/screenshots/appearance.png" alt="Appearance and accessibility options" width="520"> |
 
-As TVs, os horários e o histórico das imagens são de demonstração.
+TVs, times and history in the images are made up.
 
-## Tecnologias
+## Repository
 
-| Componente | Papel |
-| --- | --- |
-| [Blood](https://github.com/anomalyco/blood) | Conversa com a TV, regras e histórico |
-| [Electron](https://www.electronjs.org) e [React](https://react.dev) | Painel, cartão e bandeja |
-| [`@antoniobsilva/ui`](https://www.npmjs.com/package/@antoniobsilva/ui) | Design System da interface |
-| `lounge` | Biblioteca do protocolo do YouTube na TV, sem dependência do Pipa |
+One repository, with the programs in `apps/` and what they share in `packages/`.
 
-## Começando
+| Folder | What it is | Built with |
+| --- | --- | --- |
+| [`apps/desktop`](apps/desktop) | Dashboard, card and tray | [Electron](https://www.electronjs.org), [React](https://react.dev), [`@antoniobsilva/ui`](https://www.npmjs.com/package/@antoniobsilva/ui) |
+| [`apps/engine`](apps/engine) | The process behind the screen: follows TVs and applies rules | [Blood](https://github.com/anomalyco/blood) |
+| [`apps/terminal`](apps/terminal) | Command line, to diagnose during development | Blood |
+| [`packages/lounge`](packages/lounge) | YouTube's TV protocol, independent from Pipa | Blood |
+| [`packages/link`](packages/link) | Network: linking, following and controlling the TV | Blood |
+| [`packages/core`](packages/core) | Rules, history and totals, with no network and no screen | Blood |
+| [`packages/motion`](packages/motion) | Rabiola's scenes, live in the app and filmed for the docs | [GSAP](https://gsap.com), [Remotion](https://www.remotion.dev) |
+| [`packages/brand`](packages/brand) | Logo, mascot and icon | SVG |
 
-### Pré-requisitos
+```mermaid
+flowchart LR
+  TV[TV with YouTube] <-->|Lounge, over the internet| link
+  TV <-->|Remote, over the home network| link
+  lounge --> link
+  link --> engine
+  core[core: rules and totals] --> engine
+  engine <-->|JSON lines| desktop[desktop: Electron]
+  engine --> data[(data/)]
+```
 
-- Windows 10 ou 11
-- Blood 0.0.28, LLVM e as ferramentas de C++ do Visual Studio
-- Node.js 24 ou mais novo
+## Development
 
-### Instalação
+You need Windows 10 or 11, Blood 0.0.28, LLVM, the Visual Studio C++ tools and Node.js 24 or newer.
 
 ```powershell
 git clone https://github.com/Antonio-B-Silva/Pipa.git
 cd Pipa
-powershell -ExecutionPolicy Bypass -File gerar.ps1 -Testar
+npm ci
+npm run build
+npm run dev
 ```
 
-O programa sai em `Pipa\Pipa.exe`.
-
-## Uso
-
-Vincule a TV uma vez, com o código que ela mostra em **YouTube > Configurações > Vincular com código da TV**:
-
-```powershell
-blood run pipa.main -- parear Quarto
-```
-
-No perfil infantil, a TV só aceita ser pausada pelo controle dela. Autorize com a TV ligada, na mesma rede:
-
-```powershell
-blood run pipa.main -- controle Quarto IP-DA-TV
-```
-
-Depois, abra o Pipa. Fechar a janela não encerra: ele continua ao lado do relógio. O computador precisa ficar ligado para as regras valerem.
-
-## Arquitetura
-
-```mermaid
-flowchart LR
-  TV[TV com YouTube] <-->|Lounge, pela internet| linha
-  TV <-->|Controle, pela rede de casa| linha
-  linha --> motor
-  nucleo[nucleo: regras e somas] --> motor
-  motor <-->|JSON por linha| tela[tela: Electron]
-  motor --> dados[(dados/)]
-  terminal[app: terminal] --> linha
-```
-
-| Pasta | O que tem |
+| Command | What it does |
 | --- | --- |
-| `lounge/` | Protocolo do YouTube na TV |
-| `linha/` | Rede, acompanhamento e controle da TV |
-| `nucleo/` | Regras, histórico e somas, sem rede e sem tela |
-| `motor/` | O processo que a tela usa |
-| `app/` | Programa de terminal, para vincular e diagnosticar |
-| `tela/` | Painel, cartão e bandeja |
+| `npm run dev` | Opens the app with the `Engine.exe` of the last build |
+| `npm run check` | Checks types, in Blood and TypeScript |
+| `npm test` | Runs every test |
+| `npm run build` | Builds `Pipa\Pipa.exe` |
+| `npm run release` | Checks, tests and packs `release\Pipa-windows-x64.zip` |
 
-## Qualidade
+The same checks run on every change. A `v*` tag on `main` tests, builds and publishes the stable version.
 
-```powershell
-blood check
-blood test
-cd tela; npm run check; npm test
-```
+## Project status
 
-Os mesmos testes rodam a cada mudança. Uma etiqueta `v*` na `main` testa, gera e publica a versão estável.
-
-## Estado do projeto
-
-| Área | Estado |
+| Area | Status |
 | --- | --- |
-| Vincular e gravar o histórico | Testado em TV Samsung |
-| Pausar no perfil infantil, pelo controle da TV | Testado em TV Samsung, com o programa de terminal |
-| Bloquear, trocar e chave geral no novo painel | Testado com dados simulados; falta a TV real |
-| Trocar o vídeo no perfil infantil | Não é possível: a TV só aceita tocar e pausar |
-| Vincular a TV pelo painel | [Planejado](docs/ROTEIRO.md) |
+| Linking by code and recording the history | Tested on a Samsung TV |
+| Pausing in the kids profile, through the TV's remote | Tested on a Samsung TV, from the command line |
+| Searching the network and linking without a code | Tested with a simulated TV; a real one is still missing |
+| Blocking, swapping and master switch in the dashboard | Tested with simulated data; a real TV is still missing |
+| Swapping a video in the kids profile | Not possible: the TV only accepts play and pause |
 
-O Pipa pausa ou troca depois que o vídeo começa; ele não impede os primeiros segundos. É um apoio, não substitui a presença de um adulto.
+Pipa pauses or swaps after the video starts, so the first seconds may play. It is a helping hand and does not replace an adult being there. See the [roadmap](docs/ROADMAP.md).
 
-## Privacidade
+## Privacy
 
-O histórico, as regras e as autorizações das TVs ficam na pasta `dados`, no seu computador. O Pipa não tem conta, servidor nem telemetria: ele fala só com o YouTube e com a TV.
+History, rules and TV permissions stay in the `data` folder, on your computer. There is no account, server or telemetry. Pipa talks to YouTube and to the TVs at home, and to GitHub only when you ask for updates. Searching for TVs happens inside your network.
 
-O Pipa é independente e não tem ligação com YouTube, Google ou Samsung. Ele usa um protocolo que não é documentado oficialmente e pode mudar.
+Pipa is independent and not affiliated with YouTube, Google or Samsung. It uses a protocol that is not officially documented and may change.
 
-## Contribuindo
+## Contributing
 
-Desenvolva em `sandbox`, valide em `preview` e promova para `main` somente uma versão aprovada. Leia o [guia de contribuição](CONTRIBUTING.md), o [código de conduta](CODE_OF_CONDUCT.md) e a [política de segurança](SECURITY.md).
+Develop in `sandbox`, validate in `preview` and promote only approved versions to `main`. Read the [contributing guide](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
 
-## Licença
+## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). GSAP and Remotion have [their](https://gsap.com/standard-license) [own](https://www.remotion.dev/license) licenses; Remotion is only used to film the docs and does not ship with the app.
 
-<p align="right">(<a href="#topo">voltar ao topo</a>)</p>
+<p align="right">(<a href="#top">back to top</a>)</p>

@@ -1,5 +1,0 @@
-Package {
-    name: "nucleo"
-    version: "0.1.0"
-    deps: [ Dep { name: "lounge", caps: [] } ]
-}

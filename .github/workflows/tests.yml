@@ -1,0 +1,32 @@
+name: Tests
+on:
+  push:
+    branches: [main, preview, sandbox]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    name: Engine (Blood)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/blood
+      - run: blood check
+      - run: blood test
+  desktop:
+    name: Desktop (Electron)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check -w @pipa/desktop -w @pipa/motion
+      - run: npm test -w @pipa/desktop
+      - run: npm run build -w @pipa/desktop

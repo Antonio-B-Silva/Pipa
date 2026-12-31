@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "@antoniobsilva/brand/fonts/fonts.css";
+@import "@antoniobsilva/ui/tokens.css";
+@source "../../../node_modules/@antoniobsilva/ui/dist";
+
+/* Pipa uses the whole Design System and only changes the colors: titanium, sand and
+   papaya. Without data-brand the original colors apply. */
+[data-brand="papaya"] {
+  --as-color-ink: #232427;
+  --as-color-paper: #FBF8F2;
+  --as-background: #FBF8F2;
+  --as-foreground: #232427;
+  --as-card: #EFE9DD;
+  --as-card-foreground: #232427;
+  --as-popover: #FBF8F2;
+  --as-popover-foreground: #232427;
+  --as-primary: #FF5A1A;
+  --as-primary-foreground: #232427;
+  --as-secondary: #EFE9DD;
+  --as-secondary-foreground: #232427;
+  --as-muted: #EFE9DD;
+  --as-muted-foreground: #5F5B54;
+  --as-accent: #FFDFCF;
+  --as-accent-foreground: #9A3206;
+  --as-warning: #874900;
+  --as-border: #D8CFBF;
+  --as-input: #857E72;
+  --as-ring: #9A3206;
+}
+
+[data-brand="papaya"][data-theme="dark"] {
+  --as-background: #232427;
+  --as-foreground: #E6DED0;
+  --as-card: #303136;
+  --as-card-foreground: #E6DED0;
+  --as-popover: #303136;
+  --as-popover-foreground: #E6DED0;
+  --as-primary: #FF5A1A;
+  --as-primary-foreground: #232427;
+  --as-secondary: #303136;
+  --as-secondary-foreground: #E6DED0;
+  --as-muted: #303136;
+  --as-muted-foreground: #B9B2A5;
+  --as-accent: #4A2C20;
+  --as-accent-foreground: #FF9A70;
+  --as-warning: #F4C15D;
+  --as-border: #47484E;
+  --as-input: #918B80;
+  --as-ring: #FF9A70;
+}
+
+/* The Design System's stronger contrast, in Pipa's colors. */
+[data-brand="papaya"][data-contrast="more"] {
+  --as-muted-foreground: #3A372F;
+  --as-border: #857E72;
+  --as-input: #4A463D;
+}
+
+[data-brand="papaya"][data-contrast="more"][data-theme="dark"] {
+  --as-muted-foreground: #E6DED0;
+  --as-border: #918B80;
+  --as-input: #D0C8B9;
+}
+
+/* The window is transparent: only the card shows. */
+html[data-window="card"] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  height: 100%;
+  padding: 12px;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* The body has the size of the card, and the transform ties to it whatever is fixed on
+   screen: veils and dialogs cover the card, not the transparent window around it. */
+[data-window="card"] body {
+  flex: none;
+  width: 21.5rem;
+  height: var(--card-height, 420px);
+  background: transparent;
+  transform: translate(0);
+  user-select: none;
+}
+
+[data-window="card"] body > .fixed.inset-0 {
+  border-radius: var(--as-radius-container);
+}
+
+[data-window="board"] body {
+  background: var(--as-background);
+}
+
+/* Only the content scrolls; the sidebar and its footer stay still. */
+[data-window="board"],
+[data-window="board"] body {
+  height: 100%;
+  overflow: hidden;
+}

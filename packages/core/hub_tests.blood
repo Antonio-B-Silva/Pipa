@@ -1,0 +1,89 @@
+namespace core.hub
+
+fn seen(video: str, channel: str, at: u64) -> core.store.Entry {
+    core.store.Entry { tv: "Quarto", video_id: video.clone(), title: "t", channel: channel.clone(), channel_id: channel.clone(), url: "", started_ms: at, watched_ms: 0 }
+}
+
+fn pick(tv: str, channel: str, choice: str, video: str) -> core.store.Choice {
+    core.store.Choice { tv: tv.clone(), channel_id: channel.clone(), channel: channel.clone(), choice: choice.clone(), video_id: video.clone() }
+}
+
+fn sample(mode: core.rules.Mode, choices: Vec<core.store.Choice>) -> Hub {
+    Hub {
+        tvs: [Tv { name: "Quarto", mode }],
+        choices: choices.clone(),
+        history: [seen("bbbbbbbbbbb", "bom", 20), seen("aaaaaaaaaaa", "bom", 10), seen("aaaaaaaaaaa", "bom", 30), seen("rrrrrrrrrrr", "ruim", 1)],
+    }
+}
+
+test "a blocked video gives way to the approved one seen longest ago" {
+    let h = sample(.Filter, [pick("", "bom", "allow", ""), pick("", "ruim", "block", "")])
+    assert judge(h, "Quarto", "rrrrrrrrrrr", "ruim") == Act { command: .Some(lounge.Command.PlayVideo("bbbbbbbbbbb")), note: "blocked" }
+}
+
+test "with nothing approved a blocked video pauses" {
+    let h = sample(.Filter, [pick("", "ruim", "block", "")])
+    assert judge(h, "Quarto", "rrrrrrrrrrr", "ruim").command == .Some(lounge.Command.Pause)
+}
+
+test "recording only never touches the TV" {
+    let h = sample(.RecordOnly, [pick("", "ruim", "block", "")])
+    assert judge(h, "Quarto", "rrrrrrrrrrr", "ruim").command.is_none()
+}
+
+test "a chosen replacement plays even where its own channel would not" {
+    let h = sample(.Strict, [pick("", "ruim", "swap", "zzzzzzzzzzz")])
+    assert judge(h, "Quarto", "rrrrrrrrrrr", "ruim").command == .Some(lounge.Command.PlayVideo("zzzzzzzzzzz"))
+    assert judge(h, "Quarto", "zzzzzzzzzzz", "novo").command.is_none()
+}
+
+test "a choice for every TV replaces the ones of single TVs" {
+    provide { std.sys.MemFs } {
+        let h = sample(.Filter, [pick("Quarto", "ruim", "allow", ""), pick("Sala", "bom", "block", "")])
+        choose(mut h, pick("", "ruim", "block", ""))?
+        assert h.choices.len() == 2 && h.choices[1].choice == "block"
+        assert core.store.load_settings()?.choices.len() == 2
+    }
+}
+
+test "a blocked video never plays, not even from an approved channel or as a replacement" {
+    let h = sample(.Filter, [pick("", "bom", "allow", ""), pick("", "ruim", "swap", "aaaaaaaaaaa")])
+    h.videos = [core.store.Banned { video_id: "aaaaaaaaaaa" }]
+    assert judge(h, "Quarto", "aaaaaaaaaaa", "bom") == Act { command: .Some(lounge.Command.PlayVideo("bbbbbbbbbbb")), note: "blocked" }
+    assert judge(h, "Quarto", "rrrrrrrrrrr", "ruim").command == .Some(lounge.Command.PlayVideo("bbbbbbbbbbb"))
+    assert judge(h, "Quarto", "bbbbbbbbbbb", "bom").command.is_none()
+    // Before YouTube tells the channel, too.
+    assert judge(h, "Quarto", "aaaaaaaaaaa", "").command.is_some()
+    h.tvs[0].mode = .RecordOnly
+    assert judge(h, "Quarto", "aaaaaaaaaaa", "bom").command.is_none()
+}
+
+test "blocking a video is saved next to the channels, and old files still open" {
+    provide { std.sys.MemFs } {
+        let h = sample(.Filter, [])
+        ban(mut h, core.store.Banned { video_id: "aaaaaaaaaaa", title: "A" })?
+        choose(mut h, pick("", "ruim", "block", ""))?
+        let s = core.store.load_settings()?
+        assert s.videos.len() == 1 && s.videos[0].title == "A" && s.choices.len() == 1
+        unban(mut h, "aaaaaaaaaaa")?
+        assert core.store.load_settings()?.videos.is_empty()
+        std.sys.write_text("data/rules.json", "{\"modes\":[],\"choices\":[]}")?
+        assert core.store.load_settings()?.videos.is_empty()
+    }
+}
+
+test "the general mode beats that of each TV, which stays underneath" {
+    provide { std.sys.MemFs } {
+        let h = sample(.RecordOnly, [pick("", "bom", "allow", "")])
+        set_master(mut h, .Some(.Stop))?
+        // Not even an approved channel plays, and there is no going back to one.
+        assert judge(h, "Quarto", "aaaaaaaaaaa", "bom") == Act { command: .Some(lounge.Command.Pause), note: "stopped" }
+        let s = core.store.load_settings()?
+        assert s.master == "stop" && s.modes[0].mode == "record" && mode_in(s, "Quarto") == .Stop
+        assert before(h.history, s, "Quarto", "", []).is_none()
+        set_mode(mut h, "Quarto", .Strict)?
+        assert mode_of(h, "Quarto") == .Stop
+        set_master(mut h, .None)?
+        assert mode_of(h, "Quarto") == .Strict && core.store.load_settings()?.master == ""
+    }
+}

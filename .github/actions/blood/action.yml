@@ -1,17 +1,17 @@
-name: Instalar a Blood
-description: Baixa a versão fixada da linguagem Blood e confere o SHA-256.
+name: Install Blood
+description: Downloads the pinned version of the Blood language and checks its SHA-256.
 runs:
   using: composite
   steps:
     - shell: pwsh
       run: |
-        $versao = '0.0.28'
+        $version = '0.0.28'
         $sha = '096AB95093B94792736121437F43F5EED7A240D14030196C126DB79DD1F6AA0B'
         $zip = Join-Path $env:RUNNER_TEMP 'blood.zip'
-        Invoke-WebRequest "https://github.com/anomalyco/blood/releases/download/v$versao/blood-$versao-windows-x86_64.zip" -OutFile $zip
-        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha) { throw 'O arquivo da Blood não confere com o esperado.' }
-        $pasta = Join-Path $env:RUNNER_TEMP 'blood'
-        Expand-Archive $zip $pasta
-        $exe = Get-ChildItem $pasta -Recurse -Filter blood.exe | Select-Object -First 1
+        Invoke-WebRequest "https://github.com/anomalyco/blood/releases/download/v$version/blood-$version-windows-x86_64.zip" -OutFile $zip
+        if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha) { throw 'The Blood file does not match the expected hash.' }
+        $folder = Join-Path $env:RUNNER_TEMP 'blood'
+        Expand-Archive $zip $folder
+        $exe = Get-ChildItem $folder -Recurse -Filter blood.exe | Select-Object -First 1
         $exe.DirectoryName >> $env:GITHUB_PATH
         'C:\Program Files\LLVM\bin' >> $env:GITHUB_PATH

@@ -1,0 +1,41 @@
+/// Links a TV to Pipa. Every way ends in one word for the screen: `ok`, `code`
+/// (YouTube does not know it), `offline`, `denied`, `silent` (nobody answered on
+/// the TV), `changed`, `unreachable` or `unsaved`.
+namespace link.pairing
+
+/// With the code the TV shows in YouTube > Settings > Link with TV code.
+pub fn by_code(name: str, code: str) -> str needs { std.sys.Fs, link.net.Web } {
+    try {
+        let s = lounge.read_pairing(link.net.Web.send(lounge.pair_request(code)?, 15000)?)?
+        keep(lounge.Screen { screen_id: s.screen_id.clone(), token: s.token.clone(), name: name.clone() })
+    } catch {
+        lounge.BadCode {} => "code",
+        link.net.Problem.Refused(status) => if status == 404 { "code" } else { "offline" },
+        link.net.Problem.Quiet | link.net.Problem.Offline { .. } | std.json.Bad { .. } => "offline",
+    }
+}
+
+/// With the id that YouTube, open on the TV, tells the home network.
+pub fn by_screen(name: str, screen_id: str) -> str needs { std.sys.Fs, link.net.Web } {
+    let bare = lounge.Screen { screen_id: screen_id.clone(), token: "", name: name.clone() }
+    try {
+        keep(lounge.read_refresh(link.net.Web.send(lounge.refresh_request(bare), 15000)?, bare)?)
+    } catch {
+        link.net.Problem.Quiet | link.net.Problem.Offline { .. } | link.net.Problem.Refused { .. } | std.json.Bad { .. } | lounge.BadAnswer { .. } => "offline",
+    }
+}
+
+fn keep(tv: lounge.Screen) -> str needs { std.sys.Fs } {
+    try { core.store.save_tv(tv)?; "ok" } catch { _ => "unsaved" }
+}
+
+/// Asks, on the TV's own screen, to let Pipa press its remote.
+pub fn by_remote(name: str, ip: str) -> str needs { std.sys.Fs, std.sys.Process } {
+    match link.remote.press(core.store.Remote { tv: name.clone(), ip: ip.clone(), token: "", pin: "" }, "") {
+        .Done(r) => try { core.store.save_remote(r)?; "ok" } catch { _ => "unsaved" },
+        .Denied => "denied",
+        .Silent => "silent",
+        .Changed => "changed",
+        .Broken => "unreachable",
+    }
+}

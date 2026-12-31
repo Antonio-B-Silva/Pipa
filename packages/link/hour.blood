@@ -1,0 +1,48 @@
+/// The right hour even when the PC has the wrong one: a PC that wakes up three
+/// hours ahead, until Windows fixes it, must not spoil the history.
+namespace link.hour
+
+/// An hour known to be right and the steady clock's reading at that moment.
+/// Counting from it, a jump of the PC's clock changes nothing.
+@derive(Copy)
+pub struct Hour { ms: u64, steady_ns: u64 }
+
+/// Closer than this the PC is right, and finer than a date in whole seconds.
+const CLOSE_MS: u64 = 5000
+
+/// Asks YouTube; without an answer, trusts the PC.
+pub fn ask() -> Hour needs { std.sys.Clock, link.net.Web } {
+    let told: Option<str> = try link.net.Web.date()
+    let steady_ns = std.sys.Clock.now()
+    let pc = (std.time.wall_ns() / 1000000).to_u64()
+    if told is .Some(text) { if read(text) is .Some(ms) { return Hour { ms: right(pc, ms), steady_ns } } }
+    Hour { ms: pc, steady_ns }
+}
+
+/// The PC's hour when it agrees with YouTube's, else YouTube's.
+pub fn right(pc: u64, told: u64) -> u64 {
+    if pc > told + CLOSE_MS || told > pc + CLOSE_MS { told } else { pc }
+}
+
+pub fn now_ms(h: Hour) -> u64 needs { std.sys.Clock } { h.ms + (std.sys.Clock.now() - h.steady_ns) / 1000000 }
+
+const MONTHS: [str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/// Reads `Thu, 31 Dec 2026 18:31:02 GMT` into milliseconds since 1970.
+pub fn read(text: str) -> Option<u64> {
+    let t = text.trim()
+    if t.len() != 29 || !t.ends_with(" GMT") { return .None }
+    let day = std.num.parse_u64(t[5..7]) ?? 0
+    let year = std.num.parse_u64(t[12..16]) ?? 0
+    let month: u64 = 0
+    for i in 0..12u64 { if MONTHS[i] == t[8..11] { month = i + 1 } }
+    if day == 0 || month == 0 || year < 1970 { return .None }
+    let h = std.num.parse_u64(t[17..19]) ?? 0
+    let m = std.num.parse_u64(t[20..22]) ?? 0
+    let s = std.num.parse_u64(t[23..25]) ?? 0
+    // Years that start in March leave the leap day last.
+    let y = if month <= 2 { year - 1 } else { year }
+    let from_march = (month + 9) % 12
+    let days = y * 365 + y / 4 - y / 100 + y / 400 + (from_march * 153 + 2) / 5 + day - 1 - 719468
+    .Some((days * 86400 + h * 3600 + m * 60 + s) * 1000)
+}

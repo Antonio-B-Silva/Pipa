@@ -1,5 +1,5 @@
 Workspace {
-    members: ["lounge", "nucleo", "linha", "app", "motor"]
+    members: ["packages/lounge", "packages/core", "packages/link", "apps/engine", "apps/terminal"]
     grants: [
         Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
         Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }

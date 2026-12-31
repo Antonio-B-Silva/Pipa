@@ -1,0 +1,29 @@
+{
+  "name": "@pipa/motion",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Rabiola's scenes: played live by the app and filmed for the docs",
+  "type": "module",
+  "exports": "./src/Welcome.tsx",
+  "scripts": {
+    "check": "tsc -p .",
+    "studio": "remotion studio film/index.ts",
+    "film": "remotion render film/index.ts welcome ../../docs/media/welcome.gif --codec=gif --every-nth-frame=2 --scale=0.75",
+    "film:guide": "remotion render film/index.ts first-access ../../docs/media/first-access.mp4 --crf=23",
+    "film:guide:gif": "remotion render film/index.ts first-access ../../docs/media/first-access.gif --codec=gif --every-nth-frame=3 --scale=0.625"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "gsap": "^3.15.1",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@antoniobsilva/brand": "*",
+    "@remotion/cli": "4.0.553",
+    "@types/react": "^19.3.4",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.553",
+    "typescript": "^5.9.3"
+  }
+}

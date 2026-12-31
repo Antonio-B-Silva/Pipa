@@ -1,0 +1,25 @@
+name: Bug
+description: Something did not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not send files from the `data` folder, TV codes or the history of your home.
+  - type: textarea
+    id: happened
+    attributes: { label: What happened, description: And what you expected. }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How to repeat it }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Pipa version, placeholder: 0.1.0 }
+    validations: { required: true }
+  - type: input
+    id: tv
+    attributes: { label: TV brand and year }
+  - type: dropdown
+    id: profile
+    attributes: { label: Profile open on the TV, options: [Regular, Kids, Not sure] }

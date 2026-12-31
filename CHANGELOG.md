@@ -1,15 +1,17 @@
-# Mudanças
+# Changelog
 
-As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/).
+Versions follow [semantic versioning](https://semver.org).
 
-## 0.1.0 (ainda não publicada)
+## 0.1.0 (not published yet)
 
-Primeira versão.
+First version.
 
-- Histórico por TV e por perfil, com miniatura, link, horário e tempo assistido.
-- Regras por canal e por vídeo: liberar, bloquear e trocar.
-- Filtro por TV e chave geral para todas.
-- Painel e cartão na bandeja do Windows.
-- Aparência e acessibilidade: tema, cores, geometria, densidade, texto, contraste, animações e tela cheia.
-- Abertura junto com o Windows.
-- Programa de terminal para vincular a TV e autorizar o controle.
+- History per TV and profile, with thumbnail, link, time and minutes watched.
+- Rules per channel and per video: allow, block and swap.
+- Filter per TV and a master switch for all of them.
+- Dashboard and a card in the Windows tray.
+- First steps with Rabiola: appearance, TV, filter and startup.
+- Linking a TV on the screen: searching the network or typing the TV's code.
+- Appearance and accessibility: theme, colors, geometry, density, text, contrast, motion and full screen.
+- Opening with Windows.
+- Automatic updates for those who turn them on.

@@ -1,28 +1,28 @@
-# Código de conduta
+# Code of conduct
 
-O Pipa é feito para famílias, e o projeto deve ser um lugar em que qualquer pessoa possa participar com tranquilidade.
+Pipa is made for families, and the project should be a place where anyone can take part with peace of mind.
 
-## O que esperamos
+## What we expect
 
-- Trate as pessoas com respeito e critique ideias, não pessoas.
-- Explique com paciência. Muita gente aqui está aprendendo Blood, inclusive quem mantém o projeto.
-- Aceite correções e reconheça os próprios erros.
+- Treat people with respect, and criticize ideas, not people.
+- Explain with patience. Many people here are learning Blood, including the maintainer.
+- Accept corrections and own your mistakes.
 
-## O que não aceitamos
+## What we do not accept
 
-- Assédio, ofensa, ameaça ou discriminação de qualquer tipo.
-- Conteúdo sexual ou violento.
-- Dados de outras pessoas sem autorização. Isso inclui nome, imagem e histórico de crianças.
-- Uso do projeto para vigiar um adulto sem o conhecimento dele.
+- Harassment, insults, threats or discrimination of any kind.
+- Sexual or violent content.
+- Other people's data without permission. That includes children's names, images and history.
+- Using the project to watch an adult without their knowledge.
 
-## Onde vale
+## Where it applies
 
-Em todos os espaços do projeto: issues, pull requests, wiki e discussões.
+In every space of the project: issues, pull requests, wiki and discussions.
 
-## Como relatar
+## How to report
 
-Use **Report content** no próprio comentário, no GitHub, ou escreva em privado pela página de [segurança](https://github.com/Antonio-B-Silva/Pipa/security/advisories/new). O relato é tratado com discrição.
+Use **Report content** on the comment itself, on GitHub, or write privately through the [security page](https://github.com/Antonio-B-Silva/Pipa/security/advisories/new). Reports are handled discreetly.
 
-## O que acontece depois
+## What happens next
 
-Quem mantém o projeto pode, conforme a gravidade, conversar em privado, remover o conteúdo, suspender ou bloquear a participação.
+Depending on how serious it is, the maintainer may talk in private, remove the content, or suspend or block participation.

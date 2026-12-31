@@ -1,0 +1,91 @@
+/// Turns the events of one TV into viewings: which video, when, for how long.
+namespace link.history
+
+/// One video watched on one TV. Title and channel are looked up later.
+@derive(Eq, Show)
+pub struct Viewing { tv: str, video_id: str, started_ms: u64, watched_ms: u64 }
+
+pub fn url(v: Viewing) -> str { lounge.watch_url(v.video_id) }
+
+/// Follows a single TV. Keep one per TV so that histories never mix.
+pub struct Tracker {
+    tv: str,
+    current: Option<Viewing>,
+    playing: bool,
+    seen_ms: u64,
+    /// How much of the video was left at `seen_ms`; 0 when unknown.
+    left_ms: u64,
+}
+
+pub fn tracker(tv: str) -> Tracker {
+    Tracker { tv: tv.clone(), current: .None, playing: false, seen_ms: 0, left_ms: 0 }
+}
+
+/// Applies an event seen at `now_ms`. Returns the viewing it finished, if any.
+pub fn observe(mut t: Tracker, event: lounge.Event, now_ms: u64) -> Option<Viewing> {
+    match event {
+        .NowPlaying { video_id, position_ms, duration_ms, state } => {
+            let done = if is_watching(t, video_id) {
+                credit(mut t, now_ms)
+                Option<Viewing>.None
+            } else {
+                let old = finish(mut t, now_ms)
+                if video_id.len() > 0 {
+                    t.current = .Some(Viewing { tv: t.tv.clone(), video_id: video_id.clone(), started_ms: now_ms, watched_ms: 0 })
+                }
+                old
+            }
+            mark(mut t, position_ms, duration_ms, state, now_ms)
+            done
+        },
+        .StateChange { position_ms, duration_ms, state } => {
+            credit(mut t, now_ms)
+            mark(mut t, position_ms, duration_ms, state, now_ms)
+            .None
+        },
+        // Another remote joined; the video goes on.
+        .Disconnected("crayolaUnsupported") => .None,
+        // Stop counting, but keep the viewing open: the same video may resume.
+        .Disconnected(_) => {
+            credit(mut t, now_ms)
+            t.playing = false
+            .None
+        },
+        _ => .None,
+    }
+}
+
+/// Closes the open viewing, for when the program stops or the TV goes away.
+pub fn finish(mut t: Tracker, now_ms: u64) -> Option<Viewing> {
+    credit(mut t, now_ms)
+    t.playing = false
+    std.mem.replace(mut t.current, .None)
+}
+
+fn is_watching(t: Tracker, video_id: str) -> bool {
+    if t.current is .Some(v) { v.video_id == video_id } else { false }
+}
+
+fn mark(mut t: Tracker, position_ms: u64, duration_ms: u64, state: lounge.PlayState, now_ms: u64) {
+    t.playing = state == .Playing
+    t.seen_ms = now_ms
+    t.left_ms = if duration_ms > position_ms { duration_ms - position_ms } else { 0 }
+}
+
+/// Adds the time since the last event, if the video was playing. Never more
+/// than the video had left, so a PC that slept does not inflate the history.
+fn credit(mut t: Tracker, now_ms: u64) {
+    if !t.playing || now_ms <= t.seen_ms { return }
+    let gone = now_ms - t.seen_ms
+    if t.left_ms > 0 && gone > t.left_ms { gone = t.left_ms }
+    if std.mem.replace(mut t.current, .None) is .Some(v) {
+        t.current = .Some(Viewing { tv: v.tv.clone(), video_id: v.video_id.clone(), started_ms: v.started_ms, watched_ms: v.watched_ms + gone })
+    }
+    t.seen_ms = now_ms
+}
+
+/// The open viewing with its time up to `now_ms`, to save it as it goes.
+pub fn so_far(mut t: Tracker, now_ms: u64) -> Option<Viewing> {
+    credit(mut t, now_ms)
+    if t.current is .Some(v) { .Some(v.clone()) } else { .None }
+}

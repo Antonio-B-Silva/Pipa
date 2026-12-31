@@ -1,9 +1,10 @@
-# Dados de quem usa: histórico, códigos e autorizações das TVs. Nunca vão ao repositório.
-dados/
+# What belongs to whoever uses it: history, codes and permissions of the TVs. Never committed.
+/data/
 
-# Gerados
+# Built
 /Pipa/
-/saida/
+/Pipa.*/
+/release/
 .blood/
 node_modules/
 dist/

@@ -1,9 +1,0 @@
-namespace motor
-
-test "an order may arrive in pieces, and nonsense is skipped" {
-    let (none, rest) = lines("", "{\"act\":\"pa")
-    assert none.is_empty()
-    let (asks, left) = lines(rest, "use\",\"tv\":\"Quarto\"}\nlixo\n{\"act\":\"next\",\"tv\":\"Sala\"}\n{\"a")
-    assert asks.len() == 2 && asks[0].act == "pause" && asks[0].tv == "Quarto" && asks[1].act == "next"
-    assert left == "{\"a"
-}

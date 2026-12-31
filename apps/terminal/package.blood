@@ -1,0 +1,10 @@
+Package {
+    name: "terminal"
+    version: "0.1.0"
+    entry: "terminal.main"
+    deps: [
+        Dep { name: "lounge", caps: [] }
+        Dep { name: "core", caps: [.Clock, .Fs] }
+        Dep { name: "link", caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+}

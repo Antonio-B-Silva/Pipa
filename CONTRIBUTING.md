@@ -1,33 +1,34 @@
-# Como contribuir
+# Contributing
 
-1. Para algo grande, abra antes uma [ideia](https://github.com/Antonio-B-Silva/Pipa/issues/new?template=ideia.yml) e combine o caminho.
-2. Crie um ramo a partir de `sandbox` e abra o pull request para `sandbox`.
-3. Confira tudo com `powershell -ExecutionPolicy Bypass -File gerar.ps1 -Testar`.
+1. For something big, open an [idea](https://github.com/Antonio-B-Silva/Pipa/issues/new?template=idea.yml) first and agree on the way.
+2. Branch from `sandbox` and open the pull request to `sandbox`.
+3. Run `npm run check` and `npm test`.
 
-## Ramos
+## Branches
 
-| Ramo | Para quê |
+| Branch | What for |
 | --- | --- |
-| `sandbox` | Desenvolvimento |
-| `preview` | Validação, de preferência com uma TV real |
-| `main` | Versão estável |
+| `sandbox` | Development |
+| `preview` | Validation, ideally with a real TV |
+| `main` | Stable version |
 
-## Regras do código
+## Code rules
 
-- **Regras sem rede em `nucleo/`.** Toda regra nova vem com teste.
-- **Interface só com o Design System.** Use os componentes de `@antoniobsilva/ui` sem alterar e o molde `tela/src/painel/Pagina.tsx`.
-- **Sem código morto.** O que deixou de ser usado sai no mesmo pull request.
-- **Sem dados reais.** Nada de `dados/`, códigos de TV, endereços de rede ou histórico, nem em testes e capturas.
-- **Mensagens de commit** no formato `tipo: o que muda`, como `fix: mantém o bloqueio depois de tocar de novo`. Tipos: `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `chore`.
+- **English everywhere** in code, docs and commits. Only the text on the screen is in Portuguese, until there is translation.
+- **Rules without network in `packages/core`.** Every new rule comes with a test.
+- **Interface only with the Design System.** Use the `@antoniobsilva/ui` components unmodified and the layout in `apps/desktop/src/board/Layout.tsx`.
+- **No dead code.** What is no longer used leaves in the same pull request.
+- **No real data.** No `data/`, TV codes, network addresses or history, not even in tests and screenshots.
+- **Commit messages** as `type: what changes`, like `fix: keep the block after playing again`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `chore`.
 
-## Publicar uma versão
+## Publishing a version
 
-1. Atualize a versão em `tela/package.json` (`npm version 0.2.0 --no-git-tag-version`) e o `CHANGELOG.md`.
-2. Leve de `preview` para `main`.
-3. Crie a etiqueta na `main`: `git tag v0.2.0` e `git push origin v0.2.0`.
+1. Update the version (`npm version 0.2.0 --no-git-tag-version -w @pipa/desktop`) and `CHANGELOG.md`.
+2. Promote from `preview` to `main`.
+3. Tag it on `main`: `git tag v0.2.0` and `git push origin v0.2.0`.
 
-O GitHub testa, gera o pacote e publica. Se a etiqueta não bater com a versão, nada é publicado.
+GitHub tests, packs and publishes. If the tag does not match the version, nothing is published. Whoever turned automatic updates on receives it.
 
 ## Wiki
 
-A wiki é escrita em `docs/wiki/` e copiada para a aba Wiki quando chega à `main`. Não edite direto na aba: a próxima cópia apaga.
+The wiki is written in `docs/wiki/` and copied to the Wiki tab when it reaches `main`. Do not edit the tab directly: the next copy overwrites it.
