@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.7.0 (not published yet)
+## 0.7.0 (2026-12-31)
 
 - Goals can pause the TV. Each has its own switch, off by default: the time is over, the Shorts cap, the hour before bed, a 10 minute break, a repeated video, or anything that is not educational while the educational part is missing.
 - **Liberar hoje** lets a goal go until 6 in the morning. Closing Pipa also lets every TV go.
