@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.9.0 (not published yet)
+## 0.9.0 (2026-12-31)
 
 - Reports, a new tab of the parental controls. Pick the TV, the profile and the period: today, this week or month, the last ones, 7, 30 or 90 days, or the whole history.
 - A PDF to read or print, with the time per day, the hours, the channels, how each goal went and the alerts. The list of videos is optional. The tab shows it before you save.
