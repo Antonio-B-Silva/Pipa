@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.9.1 (not published yet)
+## 0.9.1 (2027-01-01)
 
 - When the router gives a TV another address, Pipa finds it by itself. Before, pausing in the kids profile stopped working until someone authorized the TV again.
 - When the TV does not obey in the kids profile, Pipa now says so, through Windows and on the TV's page. Before, it failed in silence.
