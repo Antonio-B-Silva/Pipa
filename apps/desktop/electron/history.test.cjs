@@ -21,7 +21,7 @@ test("a viewing that goes on is one row, and never loses what was known", (t) =>
   h.add([seen(10, { note: "blocked" })]);
   h.add([seen(10, { watched_ms: 5000, title: "", profile: "" })]);
   assert.equal(h.all().length, 1);
-  assert.deepEqual({ ...h.all()[0] }, { tv: "Quarto", started_ms: 10, watched_ms: 5000, note: "blocked", profile: "kids", video_id: "aaaaaaaaaaa", title: "T", channel: "C", channel_id: "c", duration_ms: 0, short: null });
+  assert.deepEqual({ ...h.all()[0] }, { tv: "Quarto", started_ms: 10, watched_ms: 5000, note: "blocked", profile: "kids", video_id: "aaaaaaaaaaa", title: "T", channel: "C", channel_id: "c", duration_ms: 0, short: null, category: null });
   assert.equal(heard.length, 2);
   h.close();
 });

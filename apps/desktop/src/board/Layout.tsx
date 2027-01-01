@@ -1,18 +1,19 @@
 /** The mold of every page: header with the controls on the right, the same width, the
     same grid and the same section card. */
-import { Card } from "@antoniobsilva/ui";
+import { Card, Tabs } from "@antoniobsilva/ui";
 import type { ReactNode } from "react";
 
-export function PageLayout({ name, about, controls, children }: { name: string; about: string; controls?: ReactNode; children: ReactNode }) {
+export function PageLayout({ name, about, controls, bar, children }: { name: string; about: string; controls?: ReactNode; /** Filters of a list, under the header. */ bar?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex min-h-14 flex-wrap items-end justify-between gap-4">
+      <header className="flex min-h-14 flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
         <div>
           <h1 className="font-display text-3xl font-medium tracking-tight">{name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{about}</p>
         </div>
         {controls && <div className="flex flex-wrap items-center gap-2">{controls}</div>}
       </header>
+      {bar && <div className="flex flex-wrap items-center gap-2">{bar}</div>}
       {children}
     </div>
   );
@@ -42,6 +43,19 @@ export function Notice({ action, children }: { action?: ReactNode; children: Rea
     </div>
   );
 }
+
+/** The settings of a page, one subject per tab. */
+export function TabPages({ tabs, value, onChange }: { tabs: { id: string; name: string; body: ReactNode }[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <Tabs.Root value={value} onValueChange={onChange} className="flex flex-col gap-6">
+      <Tabs.List className="flex-wrap">{tabs.map((t) => <Tabs.Trigger key={t.id} value={t.id}>{t.name}</Tabs.Trigger>)}</Tabs.List>
+      {tabs.map((t) => <Tabs.Content key={t.id} value={t.id} className="mt-0">{t.body}</Tabs.Content>)}
+    </Tabs.Root>
+  );
+}
+
+/** Settings one under the other, in a single frame, like the DS's GalleryList. */
+export const Rows = ({ children }: { children: ReactNode }) => <div className="flex flex-col divide-y divide-border rounded-[var(--as-radius-container)] border border-border bg-background [&>*]:px-5 [&>*]:py-4">{children}</div>;
 
 /** One setting: its name on the left, its control on the right. */
 export function Setting({ name, about, children }: { name: string; about?: ReactNode; children: ReactNode }) {

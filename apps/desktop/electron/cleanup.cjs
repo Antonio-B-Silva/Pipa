@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CACHE = ["thumbnails"];
-const EVERYTHING = [...CACHE, "pipa.db", "pipa.db-wal", "pipa.db-shm", "history.json", "recent.json", "rules.json", "tvs.json", "remotes.json", "live.json", "preferences.json"];
+const EVERYTHING = [...CACHE, "pipa.db", "pipa.db-wal", "pipa.db-shm", "history.json", "recent.json", "rules.json", "tvs.json", "remotes.json", "live.json", "preferences.json", "youtube.key"];
 
 const drop = (dir, names) => { for (const name of names) fs.rmSync(path.join(dir, name), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); };
 

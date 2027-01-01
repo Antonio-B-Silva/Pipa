@@ -45,7 +45,8 @@
 Limiting YouTube on a TV usually depends on the account or profile open on it. Pipa follows the TV instead: it records what played and applies your rules in any profile, from your computer. "Pipa" is Portuguese for kite, and Rabiola, its tail, is the mascot.
 
 - History per TV, with title, channel, link, time, minutes watched and profile (kids or regular).
-- Shorts and videos told apart, with the time spent in each.
+- Shorts and videos told apart, with how much of each was watched.
+- Optional [parental controls](docs/wiki/Parental-controls.md): sessions, agreed hours, new channels, pace and more.
 - You choose how long the history stays, and can erase it or start over.
 - Rules per channel and per video: allow, block or swap for another video.
 - One TV or all of them, from the picker at the top of the sidebar.
@@ -99,6 +100,8 @@ Pipa is made for Samsung TVs and monitors, the only ones it was tested on. Linki
 | ![Videos with time, TV, profile and rule](docs/screenshots/videos.png) | ![Rules per channel](docs/screenshots/rules.png) |
 | **TVs** | **Master switch** |
 | ![State and filter of each TV](docs/screenshots/tvs.png) | ![Master switch set to stop everything](docs/screenshots/master-switch.png) |
+| **Parental controls** | **Settings** |
+| ![Parental controls with the flow from Shorts and videos to how much of each was watched](docs/screenshots/parental.png) | ![Settings in tabs, with how long the history stays and the ways to erase it](docs/screenshots/settings.png) |
 | **Dark theme** | **Magenta colors** |
 | ![Dashboard in the dark theme](docs/screenshots/home-dark.png) | ![Dashboard in Magenta](docs/screenshots/home-magenta.png) |
 

@@ -21,7 +21,8 @@ The picker at the top of the sidebar says which TV the pages are about. With mor
 | **Vídeos** (Videos) | Everything that played. Open one to block or swap it |
 | **Regras** (Rules) | Allow or block channels, and unblock videos |
 | **TVs** | State and filter of each TV |
-| **Configurações** (Settings) | Master switch, startup, updates and first steps |
+| **Controle parental** | [How the watching goes](Parental-controls.md). Only if you turn it on |
+| **Configurações** (Settings) | In tabs: general, master switch, parental controls, updates and data |
 
 ## Common tasks
 
@@ -34,6 +35,7 @@ The picker at the top of the sidebar says which TV the pages are about. With mor
 | Stop every TV now | **Configurações > Chave geral** (Settings > Master switch) |
 | Keep less history, erase it or start over | **Configurações > Dados** (Settings > Data) |
 | See only Shorts, or only videos | **Shorts** or **Vídeos**, at the top of **Início** and **Vídeos** |
+| See which videos were watched to the end | Click **90% ou mais** in the chart of **Início**, or filter **Vídeos** by part watched |
 | Change colors, text or contrast | **Aparência**, at the top of the dashboard |
 | Use the whole screen | F11 |
 

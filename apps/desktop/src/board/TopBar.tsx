@@ -12,7 +12,7 @@ export interface Crumb { name: string; open?: () => void }
 export function TopBar({ p, shell, trail }: { p: Pipa; shell: Shell; trail: Crumb[] }) {
   const { master } = p.settings;
   return (
-    <div className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-border px-6">
+    <div className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-6">
       <Breadcrumb.Root aria-label="Onde você está" className="min-w-0">
         <Breadcrumb.List className="flex-nowrap">
           {trail.map((c, i) => (

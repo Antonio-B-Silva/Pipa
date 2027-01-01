@@ -32,7 +32,7 @@ Nobody asks "did anything change?" over and over. Each part tells the next:
 
 The engine still looks at its files every 5 seconds, because a TV that went quiet says nothing. Each TV's rules are read again when it speaks or, at most, every 10 seconds.
 
-`shorts.cjs` listens to the history and asks YouTube, one video at a time, whether it is a Short.
+`shorts.cjs` listens to the history and asks YouTube, one video at a time, whether it is a Short. `categories.cjs` does the same for category and length, 50 at a time, if there is a key.
 
 ## Data
 
@@ -45,6 +45,7 @@ Everything is in `data/`.
 | `rules.json`, `tvs.json`, `remotes.json` | Rules, TVs and permissions | The engine |
 | `live.json` | What is on now, so that two programs never follow the same TV | The engine |
 | `preferences.json` | Appearance and choices of the screen | `prefs.cjs` |
+| `youtube.key` | The YouTube key, encrypted with `safeStorage` | `categories.cjs` |
 | `thumbnails/` | Cache of thumbnails | `thumbnails.cjs` |
 
 SQLite comes with Electron. The engine does not need it: it tells each viewing as it happens, and again the latest ones when it starts, so nothing is lost if the screen was closed.

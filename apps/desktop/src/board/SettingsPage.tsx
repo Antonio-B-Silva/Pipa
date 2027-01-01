@@ -1,42 +1,48 @@
-import { Badge, Button, Switch } from "@antoniobsilva/ui";
-import { type Fresh, go } from "../state";
-import { MODE } from "../rules";
-import { DataSection } from "./DataSection";
+import { Button, Switch } from "@antoniobsilva/ui";
+import { type Fresh, go, type Shell } from "../state";
+import { DataSettings } from "./DataSettings";
 import { MasterSwitch } from "./MasterSwitch";
-import { Grid, Setting, PageLayout, Section } from "./Layout";
+import { ParentalSettings } from "./ParentalSettings";
+import { PageLayout, Rows, Setting, TabPages } from "./Layout";
 import type { PageProps } from "./Board";
 
-export function SettingsPage(props: PageProps) {
-  const { p, shell } = props;
-  const { master } = p.settings;
-  if (shell.sub === "master") return <MasterSwitch {...props} />;
+export function SettingsPage({ p, shell }: PageProps) {
+  const tabs = [
+    { id: "general", name: "Geral", body: <General shell={shell} /> },
+    { id: "master", name: "Chave geral", body: <MasterSwitch p={p} /> },
+    { id: "parental", name: "Controle parental", body: <ParentalSettings shell={shell} /> },
+    { id: "updates", name: "Atualizações", body: <Updates shell={shell} /> },
+    { id: "data", name: "Dados", body: <DataSettings p={p} shell={shell} /> },
+  ];
   return (
     <PageLayout name="Configurações" about="Tudo aqui é salvo na hora. A aparência fica no cabeçalho, e o filtro de cada TV, na página dela.">
-      <Grid>
-        <Section name="Chave geral" about="Uma regra só para todas as TVs, por cima da regra de cada uma." aside={<Badge variant={!master ? "secondary" : master === "stop" ? "destructive" : "warning"}>{master ? "Ligada" : "Desligada"}</Badge>}>
-          <Setting name={master ? MODE[master].name : "Cada TV segue a própria regra"} about={master ? MODE[master].means : "Use para parar ou liberar todas de uma vez."}><Button variant="outline" onClick={() => go("settings", "master")}>Abrir</Button></Setting>
-        </Section>
-        <Section name="Inicialização" about="Para o Pipa nunca ficar esquecido.">
-          <Setting name="Abrir junto com o Windows" about={shell.autostart === null ? "Só funciona no programa gerado, não no modo de desenvolvimento." : "Começa quieto na bandeja, já acompanhando as TVs."}>
-            <Switch aria-label="Abrir junto com o Windows" checked={!!shell.autostart} disabled={shell.autostart === null} onCheckedChange={(on: boolean) => window.pipa.autostart(on)} />
-          </Setting>
-        </Section>
-        <Section name="Cartão da bandeja" about="Abre pelo ícone da Rabiola, ao lado do relógio.">
-          <Setting name="Fixar na tela" about="Fica sobre as outras janelas. Desligado, some ao clicar fora."><Switch aria-label="Fixar na tela" checked={shell.pinned} onCheckedChange={(pinned: boolean) => window.pipa.save({ pinned })} /></Setting>
-        </Section>
-        <Section name="Atualizações" about={`Você usa a versão ${shell.version}.`}>
-          <Setting name="Receber automaticamente" about="Baixa as versões estáveis do GitHub e troca quando o Pipa abrir. Seus dados não mudam.">
-            <Switch aria-label="Receber atualizações automaticamente" checked={shell.updates} disabled={!shell.fresh} onCheckedChange={(updates: boolean) => window.pipa.save({ updates })} />
-          </Setting>
-          <Version fresh={shell.fresh} />
-        </Section>
-        <DataSection p={p} shell={shell} />
-        <Section name="Programa" about="Fechar as janelas não para o Pipa: ele segue na bandeja.">
-          <Setting name="Primeiros passos" about="A Rabiola mostra tudo de novo. Nada do que está salvo muda."><Button variant="outline" onClick={() => window.pipa.save({ welcomed: false })}>Rever</Button></Setting>
-          <Setting name="Sair do Pipa" about="As TVs deixam de ser acompanhadas e nada mais é bloqueado."><Button variant="outline" onClick={() => window.pipa.leave()}>Sair</Button></Setting>
-        </Section>
-      </Grid>
+      <TabPages tabs={tabs} value={tabs.some((t) => t.id === shell.sub) ? shell.sub : "general"} onChange={(id) => go("settings", id)} />
     </PageLayout>
+  );
+}
+
+function General({ shell }: { shell: Shell }) {
+  return (
+    <Rows>
+      <Setting name="Abrir junto com o Windows" about={shell.autostart === null ? "Só funciona no programa gerado, não no modo de desenvolvimento." : "Começa quieto na bandeja, já acompanhando as TVs."}>
+        <Switch aria-label="Abrir junto com o Windows" checked={!!shell.autostart} disabled={shell.autostart === null} onCheckedChange={(on: boolean) => window.pipa.autostart(on)} />
+      </Setting>
+      <Setting name="Fixar o cartão na tela" about="O cartão abre pelo ícone da Rabiola, ao lado do relógio. Desligado, some ao clicar fora."><Switch aria-label="Fixar o cartão na tela" checked={shell.pinned} onCheckedChange={(pinned: boolean) => window.pipa.save({ pinned })} /></Setting>
+      <Setting name="Primeiros passos" about="A Rabiola mostra tudo de novo. Nada do que está salvo muda."><Button variant="outline" onClick={() => window.pipa.save({ welcomed: false })}>Rever</Button></Setting>
+      <Setting name="Sair do Pipa" about="As TVs deixam de ser acompanhadas e nada mais é bloqueado. Só fechar a janela não para o Pipa."><Button variant="outline" onClick={() => window.pipa.leave()}>Sair</Button></Setting>
+    </Rows>
+  );
+}
+
+function Updates({ shell }: { shell: Shell }) {
+  return (
+    <Rows>
+      <Setting name="Versão instalada"><span className="font-mono text-sm tabular-nums text-muted-foreground">{shell.version}</span></Setting>
+      <Setting name="Receber automaticamente" about="Baixa as versões estáveis do GitHub e troca quando o Pipa abrir. Seus dados não mudam.">
+        <Switch aria-label="Receber atualizações automaticamente" checked={shell.updates} disabled={!shell.fresh} onCheckedChange={(updates: boolean) => window.pipa.save({ updates })} />
+      </Setting>
+      <Version fresh={shell.fresh} />
+    </Rows>
   );
 }
 

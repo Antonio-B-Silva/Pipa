@@ -4,7 +4,7 @@ import { byChannel, distinct, only, spell } from "../stats";
 import { type Pipa, titleOf } from "../state";
 import type { Banned, Choice } from "../rules";
 import { Thumbnail } from "../playing";
-import { Pick } from "./Filters";
+import { Chips, Left, Pick } from "./Filters";
 import { PageLayout } from "./Layout";
 import type { PageProps } from "./Board";
 
@@ -17,7 +17,10 @@ export function RulesPage({ p, shell }: PageProps) {
   return (
     <PageLayout
       name="Regras" about="O que passa e o que não passa. Cada mudança chega à TV em até 10 segundos."
-      controls={<Pick label="O que mostrar" value={what} onChange={setWhat} options={[["canais", "Canais"], ["videos", `Vídeos bloqueados (${videos.length})`]]} />}
+      bar={<>
+        <Chips label="O que mostrar" value={what} onChange={setWhat} options={[["canais", "Canais"], ["videos", "Vídeos bloqueados"]]} />
+        {what === "canais" ? <Left n={channels.filter((c) => c.choice).length} all={channels.length} what="canais com regra" /> : <Left n={videos.length} all={videos.length} what="vídeos" />}
+      </>}
     >
       {what === "canais" ? (
         <DataTable key="canais" columns={channelColumns(p)} data={channels} loading={!p.past} searchable searchPlaceholder="Buscar canal" pageSize={10} emptyTitle="Nenhum canal ainda" emptyDescription="Os canais aparecem aqui depois que passam em uma TV." />

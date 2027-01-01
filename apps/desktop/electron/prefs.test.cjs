@@ -8,9 +8,9 @@ const { Prefs } = require("./prefs.cjs");
 test("what was chosen comes back, and what is odd stays out", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pipa-"));
   const file = path.join(dir, "data", "preferences.json");
-  new Prefs(file).save({ dark: true, period: 30, page: "tvs", radius: "crooked", other: 1, board: { x: 1 } });
+  new Prefs(file).save({ dark: true, period: 30, page: "tvs", radius: "crooked", metrics: ["hours", "odd"], agreed: [22, 7], other: 1, board: { x: 1 } });
   const again = new Prefs(file).now;
-  assert.deepEqual([again.dark, again.period, again.page, again.radius, again.other, again.board], [true, 30, "tvs", "soft", undefined, null]);
+  assert.deepEqual([again.dark, again.period, again.page, again.radius, again.other, again.board, again.metrics.length, again.agreed], [true, 30, "tvs", "soft", undefined, null, 10, [22, 7]]);
   fs.writeFileSync(file, "{broken");
   assert.equal(new Prefs(file).now.dark, false);
   fs.rmSync(dir, { recursive: true });

@@ -1,12 +1,12 @@
 import { AlertDialog, Badge, Button, type ColumnDef, DataTable } from "@antoniobsilva/ui";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { between, byChannel, dayOf, only, spell, total } from "../stats";
 import { allowSub, go, type Pipa } from "../state";
 import { MODE, ownMode, RULE, type Rule } from "../rules";
 import { stateOf, TV } from "../tv";
 import { Pick } from "./Filters";
 import { ModePicker } from "./ModePicker";
-import { Notice, Grid, Setting, PageLayout, Section } from "./Layout";
+import { Notice, PageLayout, Rows, Setting, TabPages } from "./Layout";
 import { BADGE, type PageProps } from "./Board";
 
 interface Row { id: string; name: string; ms: number; own: string; general: Rule }
@@ -19,6 +19,7 @@ export function TvPage({ p, tv }: PageProps & { tv: string }) {
   const seen = useMemo(() => only(p.past ?? [], tv, ""), [p.past, tv]);
   const rows = useMemo(() => rowsOf(p, tv, seen), [p.settings, seen, tv]);
   const { master } = p.settings;
+  const [tab, setTab] = useState("filter");
   return (
     <PageLayout name={tv} about="O que vale só nesta TV." controls={<Badge variant={BADGE[TV[state].tone]}>{TV[state].label}</Badge>}>
       {master && (
@@ -26,25 +27,31 @@ export function TvPage({ p, tv }: PageProps & { tv: string }) {
           A chave geral está ligada em “{MODE[master].name}” e vale por cima do filtro desta TV.
         </Notice>
       )}
-      <Grid>
-        <Section name="Filtro" about={master ? "Fica guardado e volta a valer quando a chave geral desligar." : "O que o Pipa faz quando um vídeo começa."}>
-          <ModePicker label={`Filtro da TV ${tv}`} value={ownMode(p.settings, tv)} onChange={(m) => p.mode([tv], m)} />
-        </Section>
-        <Section name="Conexão" about={TV[state].text || beat?.title}>
-          <Setting name="Estado"><Value>{TV[state].label}</Value></Setting>
-          <Setting name="Perfil do YouTube"><Value>{!beat || ["off", "away"].includes(state) ? "Não informado" : beat.for_kids ? "Infantil" : "Normal"}</Value></Setting>
-          <Setting name="Controle da TV" about="Necessário para pausar no perfil infantil.">{!beat || beat.remote ? <Value>{beat ? "Autorizado" : "Não informado"}</Value> : <Button size="sm" variant="outline" onClick={() => go("tvs", allowSub(tv))}>Autorizar</Button>}</Setting>
-          <Setting name="Assistido em 7 dias"><Value>{spell(total(between(seen, today - 6, today)))}</Value></Setting>
-          <Setting name="Desvincular" about="O histórico e as regras ficam guardados."><Unlink tv={tv} /></Setting>
-        </Section>
-      </Grid>
-      <section className="flex flex-col gap-4">
-        <div>
-          <h2 className="font-display text-xl font-medium">Canais nesta TV</h2>
-          <p className="text-sm text-muted-foreground">A escolha daqui vence a regra geral, só nesta TV.</p>
-        </div>
-        <DataTable columns={columnsOf(p, tv)} data={rows} loading={!p.past} searchable searchPlaceholder="Buscar canal" pageSize={10} emptyTitle="Nenhum canal ainda" emptyDescription="Os canais aparecem aqui depois que passam nesta TV." />
-      </section>
+      <TabPages value={tab} onChange={setTab} tabs={[
+        { id: "filter", name: "Filtro", body: (
+          <Rows>
+            <div className="flex flex-col gap-4">
+              <div><p className="text-sm font-medium">O que o Pipa faz quando um vídeo começa</p>{master && <p className="text-xs text-muted-foreground">Fica guardado e volta a valer quando a chave geral desligar.</p>}</div>
+              <ModePicker label={`Filtro da TV ${tv}`} value={ownMode(p.settings, tv)} onChange={(m) => p.mode([tv], m)} />
+            </div>
+          </Rows>
+        ) },
+        { id: "channels", name: "Canais", body: (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted-foreground">A escolha daqui vence a regra geral, só nesta TV.</p>
+            <DataTable columns={columnsOf(p, tv)} data={rows} loading={!p.past} searchable searchPlaceholder="Buscar canal" pageSize={10} emptyTitle="Nenhum canal ainda" emptyDescription="Os canais aparecem aqui depois que passam nesta TV." />
+          </div>
+        ) },
+        { id: "link", name: "Conexão", body: (
+          <Rows>
+            <Setting name="Estado" about={TV[state].text || beat?.title}><Value>{TV[state].label}</Value></Setting>
+            <Setting name="Perfil do YouTube"><Value>{!beat || ["off", "away"].includes(state) ? "Não informado" : beat.for_kids ? "Infantil" : "Normal"}</Value></Setting>
+            <Setting name="Controle da TV" about="Necessário para pausar no perfil infantil.">{!beat || beat.remote ? <Value>{beat ? "Autorizado" : "Não informado"}</Value> : <Button size="sm" variant="outline" onClick={() => go("tvs", allowSub(tv))}>Autorizar</Button>}</Setting>
+            <Setting name="Assistido em 7 dias"><Value>{spell(total(between(seen, today - 6, today)))}</Value></Setting>
+            <Setting name="Desvincular" about="O histórico e as regras ficam guardados."><Unlink tv={tv} /></Setting>
+          </Rows>
+        ) },
+      ]} />
     </PageLayout>
   );
 }

@@ -13,7 +13,6 @@ What is done is in the [changelog](../../CHANGELOG.md). To suggest something, op
 
 ## Next
 
-- Parental controls, optional: sessions, new channels, quick switching, repeated videos and limits by time of day.
 - Alerts for sensitive words, with a suggested list in Portuguese that can be turned on and edited.
 - Reports in PDF and CSV.
 - Digital signature, for the program and its updates.

@@ -9,6 +9,7 @@
 **Use it**
 - [Instructions](Instructions.md)
 - [Rules and master switch](Rules-and-master-switch.md)
+- [Parental controls](Parental-controls.md)
 - [Kids profile](Kids-profile.md)
 - [Troubleshooting](Troubleshooting.md)
 

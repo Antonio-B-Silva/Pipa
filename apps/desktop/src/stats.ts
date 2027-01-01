@@ -3,7 +3,7 @@
 export interface Entry {
   tv: string; video_id: string; title: string; channel: string; channel_id: string;
   started_ms: number; watched_ms: number; note: string; profile: string;
-  /** How long the whole video is, or 0. */ duration_ms: number; /** null while nobody knows. */ short: boolean | null;
+  /** How long the whole video is, or 0. */ duration_ms: number; /** null while nobody knows. */ short: boolean | null; /** YouTube's number for it; 0 when it has none, null while nobody asked. */ category: number | null;
 }
 /** Which videos to count: all of them, the long ones or the Shorts. */
 export type Format = "" | "video" | "short";
@@ -34,12 +34,6 @@ export function byDay(all: Entry[], first: number, last: number) {
   const out = new Array<number>(last - first + 1).fill(0);
   for (const e of all) { const i = dayOf(e.started_ms) - first; if (i >= 0 && i < out.length) out[i] += e.watched_ms; }
   return out;
-}
-
-/** The time in Shorts, in videos and in what nobody knows yet. */
-export function byFormat(all: Entry[]) {
-  const of = (short: boolean | null) => { const some = all.filter((e) => e.short === short); return { ms: total(some), videos: some.length }; };
-  return { short: of(true), video: of(false), unknown: of(null) };
 }
 
 /** The history with these viewings in it, new or grown. */

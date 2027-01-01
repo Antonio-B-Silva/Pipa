@@ -1,5 +1,7 @@
 import { useOnlineStatus } from "@antoniobsilva/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Reach, Span } from "./habits";
+import type { Metric } from "./metrics";
 import { type Entry, type Format, merge } from "./stats";
 import { ban, type Banned, choiceFor, choose, type Choice, type Mode, ruleOf, same, setMaster, setMode, type Settings, unban, without } from "./rules";
 import { type Beat, type Known, mainTv, stateOf } from "./tv";
@@ -11,15 +13,18 @@ export interface Linked { kind: "linked"; what: "tv" | "remote"; tv: string; how
 export interface FoundTv { ip: string; name: string; model: string }
 type Line = News | Linked | { kind: "history"; entries: Entry[] } | { kind: "viewings"; entries: Entry[] } | { kind: "down"; stuck: boolean } | { kind: "trouble"; what: string; tv: string };
 
-export type Page = "home" | "videos" | "rules" | "tvs" | "settings";
+export type Page = "home" | "videos" | "rules" | "tvs" | "parental" | "settings";
 /** What is kept from one start to the next. */
 export interface Prefs {
   original: boolean; dark: boolean; radius: "sharp" | "subtle" | "soft"; motion: "full" | "reduced" | "none"; pinned: boolean;
   density: "compact" | "default" | "comfortable"; text: "default" | "large" | "larger"; contrast: "default" | "more";
   /** `sub` is the open TV, or the screen inside the settings. */
   page: Page; sub: string; /** The board in full screen, now and when it opens. */ cover: boolean; /** Already went through the first steps. */ welcomed: boolean; /** Look for new versions on its own. */ updates: boolean; period: 7 | 30; profile: "" | "kids" | "normal"; format: Format; /** For how many days the history stays; 0 is forever. */ keep: 0 | 30 | 90 | 365; tv: string; narrow: boolean;
+  /** What the list of videos shows: how much of each was watched, and since how many days; 0 is always. */
+  seen: Reach | ""; since: Span;
+  /** The parental page is on. */ parental: boolean; /** Its period. */ span: Span; metrics: Metric[]; /** From one hour to another, as agreed at home. */ agreed: [number, number] | null;
 }
-export interface Shell extends Prefs { open: boolean; leaving: boolean; /** null: only the packaged program can start with Windows. */ autostart: boolean | null; version: string; /** null: only the packaged program updates itself. */ fresh: Fresh | null }
+export interface Shell extends Prefs { open: boolean; leaving: boolean; /** null: only the packaged program can start with Windows. */ autostart: boolean | null; version: string; /** null: only the packaged program updates itself. */ fresh: Fresh | null; /** How the key for the categories is doing. */ key: "none" | "looking" | "ok" | "bad" | "refused" | "offline" | "unsaved" }
 /** The search for a new version, from the request until it is ready. */
 export interface Fresh { step: "idle" | "looking" | "loading" | "ready" | "none" | "failed"; version: string; part: number }
 
@@ -39,7 +44,7 @@ declare global {
     pipa: {
       onLine(fn: (l: Line) => void): () => void; onShell(fn: (s: Shell) => void): () => void; ready(): void; /** The first screen is complete: the window can appear. */ drawn(): void; news(): void; ask(o: Order): void;
       save(change: Partial<Prefs>): void; autostart(on: boolean): void; board(): void; leave(): void; stay(): void; quit(): void;
-      hide(): void; hidden(): void; size(w: number, h: number): void; grab(): void; drop(): void; look(): void; update(): void; tip(text: string): void; erase(what: "cache" | "history" | "all"): Promise<unknown>;
+      hide(): void; hidden(): void; size(w: number, h: number): void; grab(): void; drop(): void; look(): void; update(): void; tip(text: string): void; erase(what: "cache" | "history" | "all"): Promise<unknown>; /** Keeps a YouTube key, or forgets it when empty. */ key(key: string): Promise<unknown>;
       scan(): Promise<FoundTv[] | null>; /** True when YouTube is open there: a `linked` line comes next. */ join(tv: string, ip: string): Promise<boolean | null>;
     };
   }

@@ -6,7 +6,7 @@
 
 The program is not digitally signed yet, and Windows may warn you. Compare its SHA-256 with the `SHA256SUMS.txt` of the same version before going on.
 
-To see the first steps again, use **Configurações > Primeiros passos > Rever** (Settings > First steps > See again). Nothing you saved changes.
+To see the first steps again, use **Configurações > Geral > Primeiros passos > Rever** (Settings > General > First steps > See again). Nothing you saved changes.
 
 ## Portable version
 

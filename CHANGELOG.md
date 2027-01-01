@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.5.0 (not published yet)
+
+- Parental controls: an optional page with sessions, agreed hours, new channels, themes, pace, repeated videos and blocked attempts, by hour, day, week, month or quarter. Each metric can be hidden.
+- Shorts and videos in a flow chart, with how much of each video was watched. A click opens those videos.
+- Categories of the videos, with a YouTube key of your own. Optional.
+- Videos: filters by part watched and by period, the percentage watched and how many are left in the list.
+- Settings in tabs, each with a single list, instead of a grid of cards. The page of each TV follows the same layout.
+- Header, lists, first steps and the connection notice follow the page templates of the Design System. The button that collapses the sidebar moved to the top.
+
 ## 0.4.0 (2026-12-31)
 
 - The history is now an SQLite database, `data/pipa.db`. The first start brings in the old `history.json` and then removes it. Versions before 0.4.0 cannot read the new file.

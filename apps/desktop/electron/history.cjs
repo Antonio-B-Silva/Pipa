@@ -8,8 +8,8 @@ const { DatabaseSync } = require("node:sqlite");
 const DAY = 864e5;
 /** YouTube takes nothing longer than three minutes as a Short. */
 const LONGEST_SHORT_MS = 182e3;
-const VERSION = 1;
-const TABLES = `
+/** Each step takes the file from one version to the next. Those out there never change. */
+const STEPS = [`
   CREATE TABLE videos (
     video_id TEXT PRIMARY KEY, title TEXT NOT NULL, channel TEXT NOT NULL, channel_id TEXT NOT NULL,
     duration_ms INTEGER NOT NULL DEFAULT 0, short INTEGER
@@ -21,8 +21,8 @@ const TABLES = `
   CREATE INDEX viewings_by_time ON viewings (started_ms);
   CREATE INDEX viewings_by_video ON viewings (video_id);
   CREATE TABLE marks (name TEXT PRIMARY KEY, value INTEGER NOT NULL) STRICT, WITHOUT ROWID;
-`;
-const ROWS = `SELECT v.tv, v.started_ms, v.watched_ms, v.note, v.profile, o.video_id, o.title, o.channel, o.channel_id, o.duration_ms, o.short
+`, "ALTER TABLE videos ADD COLUMN category INTEGER;"];
+const ROWS = `SELECT v.tv, v.started_ms, v.watched_ms, v.note, v.profile, o.video_id, o.title, o.channel, o.channel_id, o.duration_ms, o.short, o.category
   FROM viewings v JOIN videos o USING (video_id)`;
 
 const text = (v) => (typeof v === "string" ? v : "");
@@ -44,6 +44,9 @@ class History extends EventEmitter {
       one: this.db.prepare(`${ROWS} WHERE v.tv = ? AND v.started_ms = ?`),
       all: this.db.prepare(`${ROWS} ORDER BY v.started_ms`),
       unknown: this.db.prepare("SELECT video_id FROM videos WHERE short IS NULL ORDER BY rowid DESC"),
+      bare: this.db.prepare("SELECT video_id FROM videos WHERE category IS NULL ORDER BY rowid DESC LIMIT ?"),
+      about: this.db.prepare(`UPDATE videos SET category = ?1, duration_ms = max(duration_ms, ?2), short = iif(?2 > ${LONGEST_SHORT_MS}, 0, short) WHERE video_id = ?3`),
+      of: this.db.prepare(`${ROWS} WHERE o.video_id = ? ORDER BY v.started_ms`),
       kind: this.db.prepare("UPDATE videos SET short = ? WHERE video_id = ?"),
     };
     this.bring();
@@ -57,7 +60,8 @@ class History extends EventEmitter {
       try {
         // Erased rows are overwritten, not only unlinked.
         db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON");
-        if (db.prepare("PRAGMA user_version").get().user_version < VERSION) db.exec(`BEGIN; ${TABLES} PRAGMA user_version = ${VERSION}; COMMIT`);
+        const { user_version: at } = db.prepare("PRAGMA user_version").get();
+        if (at < STEPS.length) db.exec(`BEGIN; ${STEPS.slice(at).join("\n")} PRAGMA user_version = ${STEPS.length}; COMMIT`);
         return db;
       } catch (e) { db.close(); throw e; }
     };
@@ -112,7 +116,16 @@ class History extends EventEmitter {
   /** Says whether a video is a Short. */
   tell(video_id, short) {
     this.sql.kind.run(short ? 1 : 0, video_id);
-    this.emit("change", this.db.prepare(`${ROWS} WHERE o.video_id = ? ORDER BY v.started_ms`).all(video_id).map(row));
+    this.emit("change", this.sql.of.all(video_id).map(row));
+  }
+
+  /** Videos nobody asked the category of, latest first. */
+  bare(most) { return this.sql.bare.all(most).map((v) => v.video_id); }
+
+  /** Says the category and the length of some videos. */
+  describe(videos) {
+    for (const v of videos) this.sql.about.run(v.category, v.duration_ms, v.video_id);
+    this.emit("change", videos.flatMap((v) => this.sql.of.all(v.video_id).map(row)));
   }
 
   /** Erases what started before then, for good; how many viewings went. */

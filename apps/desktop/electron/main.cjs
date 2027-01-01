@@ -1,9 +1,10 @@
 // Pipa on Windows: the tray card and the board. Engine.exe is the one that talks to the
 // TVs.
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeTheme, net, protocol, screen, session } = require("electron");
+const { app, BrowserWindow, Menu, Tray, ipcMain, nativeTheme, net, protocol, safeStorage, screen, session } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { Categories } = require("./categories.cjs");
 const { clearAll, clearCache } = require("./cleanup.cjs");
 const { scan, screenOf } = require("./finder.cjs");
 const { EDGE, clamp, corner } = require("./place.cjs");
@@ -53,7 +54,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: 
 if (!app.requestSingleInstanceLock() || process.argv.includes(LEAVE)) app.quit();
 else app.whenReady().then(start);
 
-let win, board, tray, engine, history, shorts, prefs, grabbed, versions;
+let win, board, tray, engine, history, shorts, categories, prefs, grabbed, versions;
 let size = { width: 344, height: 420 };
 let at = null;
 let closedAt = 0;
@@ -109,6 +110,8 @@ function start() {
   });
   history.on("change", (entries) => send("line", { kind: "viewings", entries }));
   shorts = new Shorts(history, (id) => ask(net, id));
+  categories = new Categories(history, { file: path.join(DATA, "youtube.key"), safe: safeStorage, fetch: (url, how) => net.fetch(url, how), wanted: () => prefs.now.parental });
+  categories.on("change", shell);
   tidy();
   setInterval(tidy, TIDY_MS);
   if (history.damaged) tray.displayBalloon({ iconType: "warning", title: "O histórico não abriu", content: "O arquivo estava danificado e foi guardado à parte. O Pipa começou um histórico novo." });
@@ -194,12 +197,13 @@ function save(change) {
   nativeTheme.themeSource = prefs.now.dark ? "dark" : "light";
   if (change.updates) look();
   if (change.keep !== undefined) tidy();
+  if (change.parental) categories.go();
   if (change.cover !== undefined && alive(board)) board.setFullScreen(prefs.now.cover);
   if (pinned && !prefs.now.pinned) place();
   shell();
 }
 
-const shell = () => send("shell", { ...prefs.now, open, leaving, autostart: autostart(), version: app.getVersion(), fresh: versions?.now ?? null });
+const shell = () => send("shell", { ...prefs.now, open, leaving, autostart: autostart(), version: app.getVersion(), fresh: versions?.now ?? null, key: categories?.state ?? "none" });
 
 /** Windows keeps this choice: it can also be changed over there. */
 function autostart(on) {
@@ -359,6 +363,7 @@ answer("join", async ({ tv, ip }) => {
   return !!screen_id && engine.ask({ act: "screen", tv, screen_id });
 });
 answer("erase", erase);
+answer("key", (key) => categories.use(key));
 on("save", save);
 on("autostart", (yes) => { autostart(yes === true); shell(); });
 on("board", () => { showBoard(); if (!prefs.now.pinned) hide(); });
@@ -398,6 +403,7 @@ async function stop() {
   grabbed?.stop();
   for (const w of [win, board]) if (alive(w)) w.hide();
   shorts.end();
+  categories.end();
   await engine.end();
   history.close();
 }

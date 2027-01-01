@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byChannel, byDay, byFormat, byHour, clock, cut, dayOf, distinct, merge, only, spell, total, type Entry } from "./stats.ts";
+import { byChannel, byDay, byHour, clock, cut, dayOf, distinct, merge, only, spell, total, type Entry } from "./stats.ts";
 
 const at = (d: number, h: number, m = 0) => +new Date(2026, 11, d, h, m);
 const seen = (started_ms: number, min: number, more: Partial<Entry> = {}): Entry =>
-  ({ tv: "Quarto", video_id: "v", title: "t", channel: "Canal", channel_id: "c", started_ms, watched_ms: min * 6e4, note: "", profile: "kids", duration_ms: 0, short: null, ...more });
+  ({ tv: "Quarto", video_id: "v", title: "t", channel: "Canal", channel_id: "c", started_ms, watched_ms: min * 6e4, note: "", profile: "kids", duration_ms: 0, short: null, category: null, ...more });
 
 test("the day turns at local midnight, and an idle day is zero", () => {
   const first = dayOf(at(29, 12));
@@ -35,9 +35,8 @@ test("time in words", () => {
   assert.deepEqual([65e3, 3661e3].map(clock), ["1:05", "1:01:01"]);
 });
 
-test("Shorts and videos are counted apart, and the unknown in neither", () => {
+test("Shorts and videos are picked apart, and the unknown in neither", () => {
   const all = [seen(1, 1, { short: true }), seen(2, 5, { short: false }), seen(3, 2)];
-  assert.deepEqual(byFormat(all), { short: { ms: 6e4, videos: 1 }, video: { ms: 3e5, videos: 1 }, unknown: { ms: 12e4, videos: 1 } });
   assert.deepEqual(only(all, "", "", "short").map((e) => e.started_ms), [1]);
   assert.deepEqual(only(all, "", "", "video").map((e) => e.started_ms), [2]);
 });

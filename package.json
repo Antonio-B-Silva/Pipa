@@ -20,5 +20,6 @@
   },
   "devDependencies": {
     "innosetup": "6.4.1"
-  }
+  },
+  "version": "0.5.0"
 }

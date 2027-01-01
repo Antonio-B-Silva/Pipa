@@ -3,7 +3,8 @@
 | Area | What it does |
 | --- | --- |
 | **History** | Title, channel, link, time, minutes watched and profile of each video, per TV |
-| **Shorts and videos** | Tells them apart in the lists and filters, and shows the time in each |
+| **Shorts and videos** | Tells them apart in the lists and filters, and shows how much of each video was watched |
+| **Parental controls** | Optional page with sessions, agreed hours, new channels, pace and [other signs](Parental-controls.md) |
 | **Screen time** | Totals per day, hour and channel, in 7 or 30 days |
 | **Rules** | Allow, block or swap a channel. Block a single video. For every TV or only one |
 | **Filters** | Record only, filter, allowed only and stop everything, for [each TV](Rules-and-master-switch.md) |

@@ -1,5 +1,5 @@
 import { Badge, Button, ErrorBoundary, Sheet, Sidebar, Skeleton, toast, Toaster, useMotionTransitions } from "@antoniobsilva/ui";
-import { BanIcon, HomeIcon, MonitorIcon, SettingsIcon, VideoIcon } from "@antoniobsilva/icons";
+import { BanIcon, HomeIcon, MonitorIcon, SettingsIcon, ShieldUserIcon, VideoIcon, WifiIcon } from "@antoniobsilva/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { TvLight, Rabiola } from "../shared";
@@ -10,6 +10,7 @@ import { SettingsPage } from "./SettingsPage";
 import { VideoSheet } from "./VideoSheet";
 import { FirstSteps } from "./FirstSteps";
 import { HomePage } from "./HomePage";
+import { ParentalPage } from "./ParentalPage";
 import { RulesPage } from "./RulesPage";
 import { type Crumb, TopBar } from "./TopBar";
 import { TvsPage } from "./TvsPage";
@@ -25,6 +26,7 @@ const PAGES: { id: Page; name: string; icon: ReactNode; Page: (props: PageProps)
   { id: "videos", name: "Vídeos", icon: <VideoIcon />, Page: VideosPage },
   { id: "rules", name: "Regras", icon: <BanIcon />, Page: RulesPage },
   { id: "tvs", name: "TVs", icon: <MonitorIcon />, Page: TvsPage },
+  { id: "parental", name: "Controle parental", icon: <ShieldUserIcon />, Page: ParentalPage },
   { id: "settings", name: "Configurações", icon: <SettingsIcon />, Page: SettingsPage },
 ];
 
@@ -51,9 +53,12 @@ function Pages({ p, shell }: { p: Pipa; shell: Shell }) {
   const narrow = shell.narrow || small;
   // Collapsed, everything lines up with the middle of the icon column.
   const middle = narrow ? "justify-center px-0" : "";
-  const here = PAGES.find((o) => o.id === shell.page) ?? PAGES[0];
-  const where = `${here.id} ${shell.sub}`;
-  const inside = here.id === "settings" ? shell.sub === "master" && "Chave geral" : here.id === "tvs" && (shell.sub === ADD ? "Adicionar TV" : shell.sub.startsWith(ADD) ? `Autorizar ${shell.sub.slice(1)}` : p.news?.tvs.includes(shell.sub) && shell.sub);
+  // The parental page only exists for those who turned it on.
+  const pages = PAGES.filter((o) => o.id !== "parental" || shell.parental);
+  const here = pages.find((o) => o.id === shell.page) ?? pages[0];
+  // The tabs of the settings change in place; a TV is a page of its own.
+  const where = here.id === "settings" ? here.id : `${here.id} ${shell.sub}`;
+  const inside = here.id === "tvs" && (shell.sub === ADD ? "Adicionar TV" : shell.sub.startsWith(ADD) ? `Autorizar ${shell.sub.slice(1)}` : p.news?.tvs.includes(shell.sub) && shell.sub);
   const trail: Crumb[] = [
     ...(here.id === "home" ? [] : [{ name: "Início", open: () => go("home") }]),
     { name: here.name, open: inside ? () => go(here.id) : undefined },
@@ -63,32 +68,32 @@ function Pages({ p, shell }: { p: Pipa; shell: Shell }) {
 
   return (
     <Sidebar.Provider collapsed={narrow} onCollapsedChange={(on) => window.pipa.save({ narrow: on })}>
+      <a href="#main" className="as-skip-link" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Pular para o conteúdo</a>
       <div className="flex h-screen bg-background text-foreground">
         <Sidebar.Root className="shrink-0">
-          <Sidebar.Header className={`h-14 ${middle}`}>
+          <Sidebar.Header className={`h-16 py-0 ${middle || "justify-between"}`}>
             <span className="flex items-center gap-2">
               <Rabiola flying={p.state === "playing"} className="size-8" />
               {!narrow && <span className="font-display text-lg font-medium">Pipa</span>}
             </span>
+            {!narrow && <Sidebar.Trigger />}
           </Sidebar.Header>
+          {narrow && !small && <div className="flex justify-center pt-3"><Sidebar.Trigger /></div>}
           {p.news?.tvs.length !== 0 && <div className="px-3 pt-3">{p.news ? <TvSwitcher p={p} shell={shell} narrow={narrow} /> : <Skeleton className="h-13 w-full" />}</div>}
           <Sidebar.Content>
             <Sidebar.Group>
-              {PAGES.map((o) => (
+              {pages.map((o) => (
                 <Sidebar.Item key={o.id} icon={o.icon} active={o === here} badge={o.id === "rules" && p.settings.choices.length + p.settings.videos.length > 0 ? <Badge size="sm">{p.settings.choices.length + p.settings.videos.length}</Badge> : undefined} onClick={() => go(o.id)}>
                   {o.name}
                 </Sidebar.Item>
               ))}
             </Sidebar.Group>
           </Sidebar.Content>
-          <Sidebar.Footer className={`flex items-center gap-2 ${middle || "justify-between"}`}>
-            {!narrow && <TvLight p={p} />}
-            {!small && <Sidebar.Trigger />}
-          </Sidebar.Footer>
+          {!narrow && <Sidebar.Footer><TvLight p={p} /></Sidebar.Footer>}
         </Sidebar.Root>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar p={p} shell={shell} trail={trail} />
-          <main className="relative min-w-0 flex-1 overflow-y-auto p-6 [scrollbar-gutter:stable]" key={where}>
+          <main id="main" tabIndex={-1} className="relative outline-none min-w-0 flex-1 overflow-y-auto p-6 [scrollbar-gutter:stable]" key={where}>
             <ErrorBoundary resetKeys={[where]}>
               <AnimatePresence mode="wait">
                 <motion.div className="@container" initial={{ opacity: 0, y: t.distance }} animate={{ opacity: 1, y: 0, transition: t.overlay }}>
@@ -131,12 +136,12 @@ function Connection({ p }: { p: Pipa }) {
   return (
     <Sheet.Root open={p.net !== "online" && !away} onOpenChange={(on: boolean) => setAway(!on)}>
       <Sheet.Content snapPoints={[0.42]}>
-        <Sheet.Header>
-          <span className="mb-2"><Badge variant={back ? "success" : "destructive"}>{back ? "Conectado" : TV.offline.label}</Badge></span>
+        <Sheet.Body className="flex flex-col items-center gap-3 text-center">
+          <span className={`flex size-12 items-center justify-center rounded-[var(--as-radius)] ${back ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}><WifiIcon size={24} /></span>
           <Sheet.Title>{back ? "A internet voltou" : TV.offline.title}</Sheet.Title>
           <Sheet.Description>{back ? "O Pipa volta a acompanhar as TVs em alguns segundos." : TV.offline.text}</Sheet.Description>
-        </Sheet.Header>
-        {!back && <Sheet.Footer><Button variant="outline" onClick={() => setAway(true)}>Entendi</Button></Sheet.Footer>}
+          {!back && <Button variant="outline" onClick={() => setAway(true)}>Entendi</Button>}
+        </Sheet.Body>
       </Sheet.Content>
     </Sheet.Root>
   );

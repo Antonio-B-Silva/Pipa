@@ -2,7 +2,7 @@
   "name": "@pipa/desktop",
   "private": true,
   "license": "MIT",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "The windows of Pipa: the board and the tray card",
   "main": "electron/main.cjs",
   "scripts": {
