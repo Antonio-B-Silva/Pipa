@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.5.0 (not published yet)
+## 0.5.0 (2026-12-31)
 
 - Parental controls: an optional page with sessions, agreed hours, new channels, themes, pace, repeated videos and blocked attempts, by hour, day, week, month or quarter. Each metric can be hidden.
 - Shorts and videos in a flow chart, with how much of each video was watched. A click opens those videos.
