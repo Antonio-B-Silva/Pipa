@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.6.0 (not published yet)
+## 0.6.0 (2026-12-31)
 
 - Goals, a new tab of the parental controls: a limit per day or per week, a cap on Shorts, screens off before bed, breaks, a share of educational videos and no repeats. Each for every TV or one, and for every profile or one. They measure and block nothing.
 - Each goal has a progress bar, what is left and on how many of the last 7 days it was kept.
