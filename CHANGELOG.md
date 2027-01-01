@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.6.0 (not published yet)
+
+- Goals, a new tab of the parental controls: a limit per day or per week, a cap on Shorts, screens off before bed, breaks, a share of educational videos and no repeats. Each for every TV or one, and for every profile or one. They measure and block nothing.
+- Each goal has a progress bar, what is left and on how many of the last 7 days it was kept.
+- A funnel with how much of the time followed what was agreed.
+- A notice from Windows when a limit is near and when it is over. A click on it opens the goals.
+- The flow chart of Shorts and videos takes the whole width, and the step under the pointer is the one that lights up.
+- Channels marked as educational, for those without a YouTube key.
+
 ## 0.5.0 (2026-12-31)
 
 - Parental controls: an optional page with sessions, agreed hours, new channels, themes, pace, repeated videos and blocked attempts, by hour, day, week, month or quarter. Each metric can be hidden.

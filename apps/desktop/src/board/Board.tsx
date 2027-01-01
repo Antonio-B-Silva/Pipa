@@ -56,8 +56,8 @@ function Pages({ p, shell }: { p: Pipa; shell: Shell }) {
   // The parental page only exists for those who turned it on.
   const pages = PAGES.filter((o) => o.id !== "parental" || shell.parental);
   const here = pages.find((o) => o.id === shell.page) ?? pages[0];
-  // The tabs of the settings change in place; a TV is a page of its own.
-  const where = here.id === "settings" ? here.id : `${here.id} ${shell.sub}`;
+  // Tabs change in place; a TV is a page of its own.
+  const where = here.id === "settings" || here.id === "parental" ? here.id : `${here.id} ${shell.sub}`;
   const inside = here.id === "tvs" && (shell.sub === ADD ? "Adicionar TV" : shell.sub.startsWith(ADD) ? `Autorizar ${shell.sub.slice(1)}` : p.news?.tvs.includes(shell.sub) && shell.sub);
   const trail: Crumb[] = [
     ...(here.id === "home" ? [] : [{ name: "Início", open: () => go("home") }]),

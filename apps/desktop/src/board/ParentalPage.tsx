@@ -1,26 +1,51 @@
 import { Badge, BarListChart, Button, Chip, DonutChart, Drawer, Empty, Select, SlidingNumber, Switch } from "@antoniobsilva/ui";
-import { ChecklistIcon } from "@antoniobsilva/icons";
+import { ChecklistIcon, PlusIcon } from "@antoniobsilva/icons";
 import { type ReactNode, useState } from "react";
 import { categoryOf } from "../categories";
 import { glances, inARow, newcomers, outside, repeated, sessions, type Span, startOf, themes, timeBy, within } from "../habits";
+import type { Goal } from "../goals";
 import { METRICS, type Metric } from "../metrics";
 import { Duration } from "../shared";
 import { go, type Shell } from "../state";
 import { byChannel, byHour, cut, dayName, dayOf, hourOf, only, spell, total } from "../stats";
 import type { PageProps } from "./Board";
 import { Figure, Figures, Hours, percent, Reached } from "./Charts";
-import { Pick, ProfilePick } from "./Filters";
-import { Grid, Notice, PageLayout, Section, Setting } from "./Layout";
+import { ProfilePick, SpanPick } from "./Filters";
+import { GoalEditor, Goals, newGoal } from "./Goals";
+import { Grid, Notice, PageLayout, Section, Setting, TabPages } from "./Layout";
 import { VideoCell } from "./VideoCell";
 
-const SPANS: [string, string][] = [["0", "Agora"], ["1", "Hoje"], ["7", "Semana"], ["30", "Mês"], ["90", "Trimestre"]];
 const MEANS: Record<Span, string> = { 0: "na última hora", 1: "hoje", 7: "em 7 dias", 30: "em 30 dias", 90: "em 90 dias" };
 const NOTHING = "Nada neste período";
 const Count = ({ n }: { n: number }) => <p className="font-display text-3xl leading-none tabular-nums"><SlidingNumber number={n} /></p>;
 
-/** How the watching goes, for whoever looks after it. Each person picks what to see. */
-export function ParentalPage({ p, shell, open }: PageProps) {
+/** How the watching goes, for whoever looks after it, and what was agreed about it. */
+export function ParentalPage(props: PageProps) {
+  const { shell } = props;
   const [picking, setPicking] = useState(false);
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const tab = shell.sub === "goals" ? "goals" : "overview";
+  return (
+    <PageLayout
+      name="Controle parental" about={tab === "goals" ? "O que foi combinado em casa e como está indo." : `Como o YouTube das TVs foi usado ${MEANS[shell.span]}.`}
+      controls={tab === "goals" ? <Button size="sm" leadingIcon={<PlusIcon className="size-4" />} onClick={() => setGoal(newGoal())}>Nova meta</Button> : <>
+        <ProfilePick shell={shell} />
+        <SpanPick shell={shell} />
+        <Button variant="outline" size="sm" leadingIcon={<ChecklistIcon className="size-4" />} onClick={() => setPicking(true)}>Escolher métricas</Button>
+      </>}
+    >
+      <TabPages value={tab} onChange={(id) => go("parental", id)} tabs={[
+        { id: "overview", name: "Visão geral", body: <Overview {...props} /> },
+        { id: "goals", name: "Metas", body: <Goals {...props} edit={setGoal} /> },
+      ]} />
+      <MetricPicker shell={shell} open={picking} close={() => setPicking(false)} />
+      {goal && <GoalEditor key={goal.id} p={props.p} shell={shell} goal={goal} close={() => setGoal(null)} />}
+    </PageLayout>
+  );
+}
+
+/** Each person picks what to see. */
+function Overview({ p, shell, open }: PageProps) {
   const now = Date.now();
   const today = dayOf(now);
   const loading = !p.past;
@@ -40,15 +65,8 @@ export function ParentalPage({ p, shell, open }: PageProps) {
   const split = (m: Metric, name: string, about: string, body: ReactNode) => on(m) && <Section key={m} name={name} about={about}>{body}</Section>;
 
   return (
-    <PageLayout
-      name="Controle parental" about={`Como o YouTube das TVs foi usado ${MEANS[shell.span]}.`}
-      controls={<>
-        <ProfilePick shell={shell} />
-        <Pick label="Período" value={String(shell.span)} onChange={(v) => window.pipa.save({ span: Number(v) as Span })} options={SPANS} />
-        <Button variant="outline" size="sm" leadingIcon={<ChecklistIcon className="size-4" />} onClick={() => setPicking(true)}>Escolher métricas</Button>
-      </>}
-    >
-      {shell.keep > 0 && shell.keep < shell.span && <Notice action={<Button variant="outline" size="sm" onClick={() => go("settings")}>Mudar</Button>}>O histórico guarda só {shell.keep} dias, então o trimestre fica incompleto.</Notice>}
+    <div className="flex flex-col gap-6">
+      {shell.keep > 0 && shell.keep < shell.span && <Notice action={<Button variant="outline" size="sm" onClick={() => go("settings", "data")}>Mudar</Button>}>O histórico guarda só {shell.keep} dias, então o trimestre fica incompleto.</Notice>}
 
       <Figures>
         <Figure name="Tempo de tela" loading={loading}><Duration ms={whole} className="text-3xl" /></Figure>
@@ -85,8 +103,7 @@ export function ParentalPage({ p, shell, open }: PageProps) {
           <ul className="-mx-2 flex flex-col divide-y divide-border">{stopped.slice(0, 4).map((e) => <li key={`${e.tv} ${e.started_ms}`}><VideoCell e={e} note={`${dayName(dayOf(e.started_ms), today)}, ${hourOf(e.started_ms)}`} onClick={() => open(e)} /></li>)}</ul>
         ))}
       </Grid>
-      <MetricPicker shell={shell} open={picking} close={() => setPicking(false)} />
-    </PageLayout>
+    </div>
   );
 }
 
@@ -111,7 +128,7 @@ function Agreed({ shell }: { shell: Shell }) {
 }
 
 function Categories({ shell, of }: { shell: Shell; of: { id: string; ms: number }[] }) {
-  if (shell.key === "none" && !of.some((c) => c.id !== categoryOf(null))) return <Empty compact title="Falta a chave do YouTube" description="Ela é gratuita e opcional." action={<Button variant="outline" size="sm" onClick={() => go("settings")}>Adicionar chave</Button>} />;
+  if (shell.key === "none" && !of.some((c) => c.id !== categoryOf(null))) return <Empty compact title="Falta a chave do YouTube" description="Ela é gratuita e opcional." action={<Button variant="outline" size="sm" onClick={() => go("settings", "parental")}>Adicionar chave</Button>} />;
   // The ring takes five slices: four categories and the rest.
   const top = of.length > 5 ? of.slice(0, 4) : of;
   const whole = of.reduce((sum, c) => sum + c.ms, 0);

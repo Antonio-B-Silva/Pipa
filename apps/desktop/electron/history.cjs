@@ -43,6 +43,7 @@ class History extends EventEmitter {
         ON CONFLICT DO UPDATE SET watched_ms = max(watched_ms, excluded.watched_ms), note = iif(excluded.note = '', note, excluded.note), profile = iif(excluded.profile = '', profile, excluded.profile)`),
       one: this.db.prepare(`${ROWS} WHERE v.tv = ? AND v.started_ms = ?`),
       all: this.db.prepare(`${ROWS} ORDER BY v.started_ms`),
+      from: this.db.prepare(`${ROWS} WHERE v.started_ms >= ? ORDER BY v.started_ms`),
       unknown: this.db.prepare("SELECT video_id FROM videos WHERE short IS NULL ORDER BY rowid DESC"),
       bare: this.db.prepare("SELECT video_id FROM videos WHERE category IS NULL ORDER BY rowid DESC LIMIT ?"),
       about: this.db.prepare(`UPDATE videos SET category = ?1, duration_ms = max(duration_ms, ?2), short = iif(?2 > ${LONGEST_SHORT_MS}, 0, short) WHERE video_id = ?3`),
@@ -109,6 +110,9 @@ class History extends EventEmitter {
 
   /** Every viewing, oldest first. */
   all() { return this.sql.all.all().map(row); }
+
+  /** What started since then, oldest first. */
+  from(ms) { return this.sql.from.all(ms).map(row); }
 
   /** Videos that may be Shorts, latest first. */
   unknown() { return this.sql.unknown.all().map((v) => v.video_id); }

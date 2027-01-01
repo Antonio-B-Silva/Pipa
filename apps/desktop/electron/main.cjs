@@ -7,6 +7,7 @@ const { pathToFileURL } = require("node:url");
 const { Categories } = require("./categories.cjs");
 const { clearAll, clearCache } = require("./cleanup.cjs");
 const { scan, screenOf } = require("./finder.cjs");
+const { Goals } = require("./goals.cjs");
 const { EDGE, clamp, corner } = require("./place.cjs");
 const { picture } = require("./thumbnails.cjs");
 const { Engine } = require("./engine.cjs");
@@ -54,7 +55,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: 
 if (!app.requestSingleInstanceLock() || process.argv.includes(LEAVE)) app.quit();
 else app.whenReady().then(start);
 
-let win, board, tray, engine, history, shorts, categories, prefs, grabbed, versions;
+let win, board, tray, engine, history, shorts, categories, goals, prefs, grabbed, versions;
 let size = { width: 344, height: 420 };
 let at = null;
 let closedAt = 0;
@@ -63,6 +64,8 @@ let quitting = false;
 let leaving = false;
 let watching = null;
 let solid = false;
+/** What a click on the last notice from Windows opens. */
+let clicked = {};
 
 // The engine and the timers still speak while the program quits.
 const alive = (w) => !!w && !w.isDestroyed();
@@ -94,6 +97,7 @@ function start() {
   tray.setToolTip("Pipa");
   // Clicking the icon already took the focus from the card and closed it: do not reopen.
   tray.on("click", () => { if (open) hide(); else if (Date.now() - closedAt > 400) show(); });
+  tray.on("balloon-click", () => { save(clicked); showBoard(); });
   tray.on("right-click", () => tray.popUpContextMenu(menu()));
 
   // Before the engine, which only keeps the latest viewings.
@@ -106,20 +110,28 @@ function start() {
     if (line.kind === "news") warned = false;
     if (!line.stuck || warned) return;
     warned = true;
-    tray.displayBalloon({ iconType: "warning", title: "O Pipa parou de acompanhar as TVs", content: "O antivírus pode ter retirado uma parte dele. Abra o Pipa para ver como resolver." });
+    say("warning", "O Pipa parou de acompanhar as TVs", "O antivírus pode ter retirado uma parte dele. Abra o Pipa para ver como resolver.");
   });
   history.on("change", (entries) => send("line", { kind: "viewings", entries }));
   shorts = new Shorts(history, (id) => ask(net, id));
   categories = new Categories(history, { file: path.join(DATA, "youtube.key"), safe: safeStorage, fetch: (url, how) => net.fetch(url, how), wanted: () => prefs.now.parental });
   categories.on("change", shell);
+  // The same sums as the screen, built by vite.
+  goals = new Goals({ history, prefs, sums: require("../dist/main/goals.js"), tell: (n) => say("info", n.title, n.content, { page: "parental", sub: "goals" }) });
   tidy();
   setInterval(tidy, TIDY_MS);
-  if (history.damaged) tray.displayBalloon({ iconType: "warning", title: "O histórico não abriu", content: "O arquivo estava danificado e foi guardado à parte. O Pipa começou um histórico novo." });
+  if (history.damaged) say("warning", "O histórico não abriu", "O arquivo estava danificado e foi guardado à parte. O Pipa começou um histórico novo.");
   app.on("second-instance", (_e, argv) => (argv.includes(LEAVE) ? app.quit() : showBoard()));
   screen.on("display-metrics-changed", place);
   screen.on("display-removed", place);
   if (!process.argv.includes(QUIET)) showBoard();
-  if (process.argv.includes(UPDATED)) tray.displayBalloon({ iconType: "info", title: "Pipa atualizado", content: `Agora é a versão ${app.getVersion()}.` });
+  if (process.argv.includes(UPDATED)) say("info", "Pipa atualizado", `Agora é a versão ${app.getVersion()}.`);
+}
+
+/** A notice from Windows. A click opens the board, where `change` says. */
+function say(iconType, title, content, change = {}) {
+  clicked = change;
+  tray.displayBalloon({ iconType, title, content });
 }
 
 // The history ----------------------------------------------------------------
@@ -162,7 +174,7 @@ const look = () => { if (prefs.now.updates) versions.look(); };
 
 function fresh() {
   shell();
-  if (versions.now.step === "ready") tray.displayBalloon({ iconType: "info", title: `Pipa ${versions.now.version} está pronto`, content: "Ele entra na próxima vez que o Pipa abrir. Para já, use Configurações." });
+  if (versions.now.step === "ready") say("info", `Pipa ${versions.now.version} está pronto`, "Ele entra na próxima vez que o Pipa abrir. Para já, use Configurações.", { page: "settings", sub: "updates" });
 }
 
 function page(name, options) {
@@ -198,6 +210,8 @@ function save(change) {
   if (change.updates) look();
   if (change.keep !== undefined) tidy();
   if (change.parental) categories.go();
+  // Whoever changes the goals is looking at them: no need to tell.
+  if (change.goals || change.useful || change.parental) goals.go(true);
   if (change.cover !== undefined && alive(board)) board.setFullScreen(prefs.now.cover);
   if (pinned && !prefs.now.pinned) place();
   shell();
@@ -222,7 +236,7 @@ function leave() {
 function tellOnce() {
   if (prefs.now.told) return;
   save({ told: true });
-  tray.displayBalloon({ iconType: "info", title: "O Pipa continua ligado", content: "Ele segue acompanhando as TVs em segundo plano. Para abrir de novo ou sair, use a Rabiola ao lado do relógio." });
+  say("info", "O Pipa continua ligado", "Ele segue acompanhando as TVs em segundo plano. Para abrir de novo ou sair, use a Rabiola ao lado do relógio.");
 }
 
 // The board ------------------------------------------------------------------
@@ -404,6 +418,7 @@ async function stop() {
   for (const w of [win, board]) if (alive(w)) w.hide();
   shorts.end();
   categories.end();
+  goals.end();
   await engine.end();
   history.close();
 }

@@ -4,10 +4,13 @@ import type { Prefs, Shell } from "../state";
 import { REACH } from "./Charts";
 
 const ALL = "all";
-const PROFILES: [string, string][] = [[ALL, "Todos"], ["kids", "Infantil"], ["normal", "Normal"]];
+export const PROFILES: [string, string][] = [[ALL, "Todos"], ["kids", "Infantil"], ["normal", "Normal"]];
 const FORMATS: [string, string][] = [[ALL, "Tudo"], ["video", "Vídeos"], ["short", "Shorts"]];
 
 export const ProfilePick = ({ shell }: { shell: Shell }) => <Pick label="Perfil" value={shell.profile || ALL} onChange={(v) => window.pipa.save({ profile: (v === ALL ? "" : v) as Prefs["profile"] })} options={PROFILES} />;
+
+/** The period of the parental page. */
+export const SpanPick = ({ shell }: { shell: Shell }) => <Pick label="Período" value={String(shell.span)} onChange={(v) => window.pipa.save({ span: Number(v) as Span })} options={[["0", "Agora"], ["1", "Hoje"], ["7", "Semana"], ["30", "Mês"], ["90", "Trimestre"]]} />;
 
 /** Which profile, which format and how many days the numbers are about. The TV is picked in the sidebar. */
 export function Filters({ shell }: { shell: Shell }) {

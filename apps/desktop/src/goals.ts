@@ -1,0 +1,213 @@
+/** What was agreed at home, measured over the history. Nothing here blocks anything. The
+    screen and the notices from Windows use the same sums. */
+import { repeated, sessions, timesOf } from "./habits.ts";
+import { dateOf, dayOf, type Entry, spell } from "./stats.ts";
+
+const MINUTE = 6e4;
+const DAY = 864e5;
+/** From this part of a limit on, it is near: 12 of 15 minutes. */
+const NEAR = 0.8;
+/** Screens off this long before bed, and until the morning. */
+const BEFORE_BED = 60;
+const MORNING = 6 * 60;
+/** How long before that the notice comes. */
+const SOON_MS = 15 * MINUTE;
+/** A rest shorter than this does not count as one. */
+export const REST = 10;
+/** A share says nothing before this much was watched. */
+const ENOUGH_MS = 60 * MINUTE;
+/** YouTube's numbers for education, and for science and technology. */
+const USEFUL = new Set([27, 28]);
+
+/** `amount` is in minutes, but for `night`, the minute of the day to go to bed; `useful`, a
+    percentage; and `again`, times. `prefs.cjs` knows the same names. */
+export type Kind = "day" | "week" | "shorts" | "night" | "pause" | "useful" | "again";
+/** An empty `tv` or `profile` is all of them together. */
+export interface Goal { id: string; kind: Kind; amount: number; tv: string; profile: "" | "kids" | "normal" }
+/** `open` is a goal to reach that was not reached yet; the others are limits, but `met`. */
+export type State = "ok" | "near" | "over" | "open" | "met";
+export interface Progress { /** Time, a share or times, as the goal. */ value: number; /** From 0 to 1. */ part: number; state: State; /** Time still to go to a share. */ missing: number; /** What is worth a notice, and the period or session it is about. */ alarm: { key: number; state: "near" | "over" | "met" } | null }
+
+export const KINDS: Record<Kind, { name: string; about: string; first: number; amounts: number[] }> = {
+  day: { name: "Limite por dia", about: "Tempo total de tela em um dia.", first: 60, amounts: [15, 30, 45, 60, 90, 120, 150, 180, 240] },
+  week: { name: "Limite por semana", about: "Um banco de horas, de segunda a domingo, para dividir entre os dias.", first: 420, amounts: [60, 120, 180, 240, 300, 360, 420, 480, 600, 720, 840, 1020, 1260] },
+  shorts: { name: "Teto de Shorts", about: "Tempo de vídeos curtos por dia, dentro do total.", first: 15, amounts: [5, 10, 15, 20, 30, 45, 60] },
+  night: { name: "Desligar antes de dormir", about: "Nada de tela na hora antes de dormir.", first: 21 * 60, amounts: Array.from({ length: 11 }, (_, i) => 18.5 * 60 + i * 30) },
+  pause: { name: "Pausas", about: `Uma pausa de ${REST} minutos depois de um tempo seguido.`, first: 30, amounts: [15, 20, 30, 45, 60, 90] },
+  useful: { name: "Conteúdo educativo", about: "A parte da semana em vídeos educativos.", first: 30, amounts: [10, 20, 30, 40, 50, 60, 70, 80] },
+  again: { name: "Sem repetição", about: "Quantas vezes o mesmo vídeo passa em um dia.", first: 3, amounts: [1, 2, 3, 4, 5] },
+};
+
+const timeOfDay = (minute: number) => `${Math.floor(minute / 60) % 24}h${minute % 60 ? String(minute % 60).padStart(2, "0") : ""}`;
+const offAt = (g: Goal) => timeOfDay(g.amount - BEFORE_BED);
+const times = (n: number) => (n === 1 ? "1 vez" : `${n} vezes`);
+export const amountOf = (kind: Kind, amount: number) =>
+  kind === "night" ? timeOfDay(amount) : kind === "useful" ? `${amount}%` : kind === "again" ? times(amount) : spell(amount * MINUTE);
+
+export const scopeOf = (g: Goal) => `${{ "": "Todos os perfis", kids: "Perfil infantil", normal: "Perfil normal" }[g.profile]}, ${g.tv ? `TV ${g.tv}` : "todas as TVs"}`;
+const fits = (g: Goal, e: Entry) => (!g.tv || e.tv === g.tv) && (!g.profile || e.profile === g.profile);
+export const isUseful = (e: Entry, channels: string[]) => USEFUL.has(e.category ?? 0) || channels.includes(e.channel_id);
+
+/** The time watched between two moments. */
+const during = (all: Entry[], from: number, to: number) =>
+  all.reduce((sum, e) => sum + Math.max(0, Math.min(e.started_ms + e.watched_ms, to) - Math.max(e.started_ms, from)), 0);
+/** Monday of that day's week. */
+const mondayOf = (day: number) => day - ((dateOf(day).getDay() + 6) % 7);
+
+export function measure(g: Goal, all: Entry[], now: number, channels: string[]): Progress {
+  const mine = all.filter((e) => fits(g, e));
+  const today = dayOf(now);
+  const start = +dateOf(today);
+  const limit = (value: number, most: number, key: number): Progress => {
+    const state = value >= most ? "over" : value >= most * NEAR ? "near" : "ok";
+    return { value, part: Math.min(1, value / most), state, missing: 0, alarm: state === "ok" ? null : { key, state } };
+  };
+  switch (g.kind) {
+    case "day": return limit(during(mine, start, +dateOf(today + 1)), g.amount * MINUTE, start);
+    case "shorts": return limit(during(mine.filter((e) => e.short), start, +dateOf(today + 1)), g.amount * MINUTE, start);
+    case "week": {
+      const monday = mondayOf(today);
+      return limit(during(mine, +dateOf(monday), +dateOf(monday + 7)), g.amount * MINUTE, +dateOf(monday));
+    }
+    case "night": {
+      // Before the morning it is still the night of the day before.
+      const night = now < start + MORNING * MINUTE ? today - 1 : today;
+      const off = +dateOf(night) + (g.amount - BEFORE_BED) * MINUTE;
+      const value = during(mine, off, +dateOf(night + 1) + MORNING * MINUTE);
+      const on = mine.some((e) => now - (e.started_ms + e.watched_ms) < 2 * MINUTE);
+      const state = value >= MINUTE ? "over" : on && now < off && off - now <= SOON_MS ? "near" : "ok";
+      return { value, part: value >= MINUTE ? 1 : 0, state, missing: 0, alarm: state === "ok" ? null : { key: off, state } };
+    }
+    case "pause": {
+      const runs = sessions(mine.filter((e) => dayOf(e.started_ms) === today), REST * MINUTE);
+      // The page shows the longest of the day; the notice is about the one going on.
+      const going = runs.filter((s) => now - s.ended_ms < REST * MINUTE).sort((a, b) => b.ms - a.ms)[0];
+      return { ...limit(runs[0]?.ms ?? 0, g.amount * MINUTE, 0), alarm: going ? limit(going.ms, g.amount * MINUTE, going.started_ms).alarm : null };
+    }
+    case "again": {
+      const value = repeated(mine.filter((e) => dayOf(e.started_ms) === today), 1)[0]?.times ?? 0;
+      const state = value > g.amount ? "over" : value === g.amount ? "near" : "ok";
+      return { value, part: Math.min(1, value / g.amount), state, missing: 0, alarm: state === "over" ? { key: start, state } : null };
+    }
+    case "useful": {
+      const from = +dateOf(mondayOf(today));
+      const week = mine.filter((e) => e.started_ms >= from && e.started_ms <= now);
+      const whole = during(week, 0, Infinity);
+      const good = during(week.filter((e) => isUseful(e, channels)), 0, Infinity);
+      const wanted = g.amount / 100;
+      const value = whole ? good / whole : 0;
+      const met = whole > 0 && value >= wanted;
+      // What is watched to get there also makes the whole larger.
+      return { value, part: Math.min(1, value / wanted), state: met ? "met" : "open", missing: met ? 0 : (wanted * whole - good) / (1 - wanted), alarm: met && whole >= ENOUGH_MS ? { key: from, state: "met" } : null };
+    }
+  }
+}
+
+/** On how many of the last 7 days with something watched a daily goal was kept. null for
+    those of the whole week. */
+export function keptOf(g: Goal, all: Entry[], now: number) {
+  if (g.kind === "week" || g.kind === "useful") return null;
+  const today = dayOf(now);
+  const mine = all.filter((e) => fits(g, e) && e.started_ms >= +dateOf(today - 8));
+  let days = 0, kept = 0;
+  for (let day = today - 7; day < today; day++) {
+    if (!mine.some((e) => dayOf(e.started_ms) === day)) continue;
+    days += 1;
+    // A night only ends in the next morning.
+    if (measure(g, mine, +dateOf(day + 1) + (g.kind === "night" ? MORNING * MINUTE : 0) - 1, []).state !== "over") kept += 1;
+  }
+  return { kept, days };
+}
+
+/** Where a goal stands, in words. */
+export function standing(g: Goal, p: Progress) {
+  const most = spell(g.amount * MINUTE);
+  switch (g.kind) {
+    case "day": case "shorts": return `${spell(p.value)} de ${most} hoje`;
+    case "week": return `${spell(p.value)} de ${most} nesta semana`;
+    case "night": return p.state === "over" ? `${spell(p.value)} depois das ${offAt(g)}` : `Telas desligadas às ${offAt(g)}`;
+    case "pause": return `Até ${spell(p.value)} seguidos hoje, de ${most}`;
+    case "again": return p.value ? `O mesmo vídeo passou ${times(p.value)} hoje, de ${g.amount}` : "Nenhum vídeo hoje";
+    case "useful": return p.state === "met" ? `${Math.floor(p.value * 100)}% da semana, de ${g.amount}%` : p.missing ? `Faltam ${spell(p.missing)} educativos nesta semana` : "Nada assistido nesta semana";
+  }
+}
+
+/** What Windows says about it. */
+export function notice(g: Goal, p: Progress) {
+  const near = p.alarm?.state === "near";
+  const left = spell(g.amount * MINUTE - p.value);
+  const title = {
+    day: near ? `Faltam ${left} de tela hoje` : "O tempo de tela de hoje acabou",
+    week: near ? `Faltam ${left} de tela nesta semana` : "O tempo de tela da semana acabou",
+    shorts: near ? `Faltam ${left} de Shorts hoje` : "O tempo de Shorts de hoje acabou",
+    night: near ? `Às ${offAt(g)} é hora de desligar` : "Passou da hora de desligar",
+    pause: near ? "Uma pausa está chegando" : `Hora de uma pausa de ${REST} minutos`,
+    again: `Um vídeo já passou ${times(p.value)} hoje`,
+    useful: "Meta educativa da semana cumprida",
+  }[g.kind];
+  return { title, content: `${scopeOf(g)}. ${p.alarm?.state === "met" ? standing(g, p) : "O Pipa só avisa: a TV continua"}.` };
+}
+
+export interface Stage { id: string; label: string; ms: number }
+
+/** How much of the time followed what was agreed. Each stage is a part of the one before,
+    and only what has a goal becomes one. */
+export function funnel(all: Entry[], goals: Goal[], channels: string[], agreed: [number, number] | null): Stage[] {
+  const has = (...kinds: Kind[]) => goals.some((g) => kinds.includes(g.kind));
+  const spent = new Map<string, number>();
+  const sum = { all: 0, hours: 0, limits: 0, again: 0, useful: 0 };
+  for (const e of [...all].sort((a, b) => a.started_ms - b.started_ms)) {
+    const mine = goals.filter((g) => fits(g, e));
+    const day = dayOf(e.started_ms);
+    const inHours = e.watched_ms - outOfHours(e, mine, agreed);
+    let left = inHours;
+    for (const g of mine) {
+      if (g.kind !== "day" && g.kind !== "week" && !(g.kind === "shorts" && e.short)) continue;
+      const key = `${g.id} ${g.kind === "week" ? mondayOf(day) : day}`;
+      const before = spent.get(key) ?? 0;
+      spent.set(key, before + inHours);
+      left = Math.min(left, Math.max(0, g.amount * MINUTE - before));
+    }
+    let fresh = left;
+    for (const g of mine) {
+      if (g.kind !== "again") continue;
+      const key = `${g.id} ${day} ${e.tv} ${e.video_id}`;
+      const before = spent.get(key) ?? 0;
+      spent.set(key, before + timesOf(e));
+      fresh = Math.min(fresh, left * Math.min(1, Math.max(0, g.amount - before) / timesOf(e)));
+    }
+    sum.all += e.watched_ms;
+    sum.hours += inHours;
+    sum.limits += left;
+    sum.again += fresh;
+    if (isUseful(e, channels)) sum.useful += fresh;
+  }
+  return [
+    { id: "all", label: "Assistido", ms: sum.all },
+    ...(has("night") || agreed ? [{ id: "hours", label: "No horário", ms: sum.hours }] : []),
+    ...(has("day", "week", "shorts") ? [{ id: "limits", label: "Dentro do limite", ms: sum.limits }] : []),
+    ...(has("again") ? [{ id: "again", label: "Sem repetição", ms: sum.again }] : []),
+    ...(has("useful") ? [{ id: "useful", label: "Educativo", ms: sum.useful }] : []),
+  ];
+}
+
+/** The part of a viewing out of the agreed hours, or after the screens should be off. */
+function outOfHours(e: Entry, goals: Goal[], agreed: [number, number] | null) {
+  const nights = goals.filter((g) => g.kind === "night");
+  let out = 0;
+  let at = e.started_ms;
+  const end = at + e.watched_ms;
+  // Every limit falls on a half hour.
+  while (at < end) {
+    const d = new Date(at);
+    const next = Math.min(end, at + 30 * MINUTE - ((d.getMinutes() % 30) * MINUTE + d.getSeconds() * 1e3 + d.getMilliseconds()));
+    const hour = d.getHours(), minute = hour * 60 + d.getMinutes();
+    const apart = agreed && (agreed[0] < agreed[1] ? hour < agreed[0] || hour >= agreed[1] : hour < agreed[0] && hour >= agreed[1]);
+    if (apart || nights.some((g) => minute >= g.amount - BEFORE_BED || minute < MORNING)) out += next - at;
+    at = next;
+  }
+  return out;
+}
+
+/** The oldest viewing the current goals may need. */
+export const neededFrom = (now: number) => now - 9 * DAY;

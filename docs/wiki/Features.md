@@ -5,6 +5,7 @@
 | **History** | Title, channel, link, time, minutes watched and profile of each video, per TV |
 | **Shorts and videos** | Tells them apart in the lists and filters, and shows how much of each video was watched |
 | **Parental controls** | Optional page with sessions, agreed hours, new channels, pace and [other signs](Parental-controls.md) |
+| **Goals** | Limits, breaks, bedtime, Shorts, repeats and educational videos, with progress and a [notice from Windows](Parental-controls.md#goals) |
 | **Screen time** | Totals per day, hour and channel, in 7 or 30 days |
 | **Rules** | Allow, block or swap a channel. Block a single video. For every TV or only one |
 | **Filters** | Record only, filter, allowed only and stop everything, for [each TV](Rules-and-master-switch.md) |

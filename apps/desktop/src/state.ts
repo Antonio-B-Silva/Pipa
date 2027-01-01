@@ -1,6 +1,7 @@
 import { useOnlineStatus } from "@antoniobsilva/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Reach, Span } from "./habits";
+import type { Goal } from "./goals";
 import type { Metric } from "./metrics";
 import { type Entry, type Format, merge } from "./stats";
 import { ban, type Banned, choiceFor, choose, type Choice, type Mode, ruleOf, same, setMaster, setMode, type Settings, unban, without } from "./rules";
@@ -23,6 +24,7 @@ export interface Prefs {
   /** What the list of videos shows: how much of each was watched, and since how many days; 0 is always. */
   seen: Reach | ""; since: Span;
   /** The parental page is on. */ parental: boolean; /** Its period. */ span: Span; metrics: Metric[]; /** From one hour to another, as agreed at home. */ agreed: [number, number] | null;
+  goals: Goal[]; /** The channels that count as educational. */ useful: string[]; /** Windows tells when a goal is near or over. */ notices: boolean;
 }
 export interface Shell extends Prefs { open: boolean; leaving: boolean; /** null: only the packaged program can start with Windows. */ autostart: boolean | null; version: string; /** null: only the packaged program updates itself. */ fresh: Fresh | null; /** How the key for the categories is doing. */ key: "none" | "looking" | "ok" | "bad" | "refused" | "offline" | "unsaved" }
 /** The search for a new version, from the request until it is ready. */

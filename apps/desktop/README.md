@@ -7,11 +7,12 @@ Electron and React, only for the screen. `Engine.exe`, in Blood (`apps/engine`),
 | `electron/main.cjs` | Windows, tray and the orders from the screen |
 | `electron/engine.cjs` | Starts the engine and talks to it |
 | `electron/history.cjs`, `shorts.cjs`, `categories.cjs` | The history, and what YouTube tells about its videos |
+| `electron/goals.cjs` | Measures the goals and tells through Windows, with the sums of `src/goals.ts` |
 | `electron/finder.cjs` | Finds the TVs on the home network |
 | `electron/updates.cjs`, `electron/swap.ps1` | New versions, for those who asked |
 | `electron/prefs.cjs`, `place.cjs`, `thumbnails.cjs` | Preferences, card position and thumbnails |
 | `src/state.ts` | What both windows know, answering a tap at once |
-| `src/rules.ts`, `src/stats.ts`, `src/habits.ts`, `src/tv.ts` | Rules, totals, habits and TV states, without a screen |
+| `src/rules.ts`, `src/stats.ts`, `src/habits.ts`, `src/goals.ts`, `src/tv.ts` | Rules, totals, habits, goals and TV states, without a screen |
 | `src/card/` | The tray card |
 | `src/board/` | The dashboard. Every page uses `Layout.tsx`, and settings go in its `TabPages` and `Rows`; `FirstSteps.tsx` and `ConnectTv.tsx` are the first run |
 

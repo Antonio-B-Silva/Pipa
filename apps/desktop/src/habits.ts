@@ -49,22 +49,22 @@ export function reaches(all: Entry[]) {
   return [...out].map(([key, value]) => { const [format, reach] = key.split(" "); return { format: format as "video" | "short" | "unknown", reach: reach as Reach, value }; });
 }
 
-export interface Session { tv: string; started_ms: number; ms: number; videos: number }
+export interface Session { tv: string; started_ms: number; ended_ms: number; ms: number; videos: number }
 
 /** Viewings of one TV without a long break between them, longest session first. */
-export function sessions(all: Entry[]): Session[] {
+export function sessions(all: Entry[], rest = BREAK_MS): Session[] {
   const out: Session[] = [];
-  const open = new Map<string, { session: Session; end: number }>();
+  const open = new Map<string, Session>();
   for (const e of oldest(all)) {
     const last = open.get(e.tv);
-    if (last && e.started_ms - last.end <= BREAK_MS) {
-      last.session.ms += e.watched_ms;
-      last.session.videos += 1;
-      last.end = Math.max(last.end, end(e));
+    if (last && e.started_ms - last.ended_ms <= rest) {
+      last.ms += e.watched_ms;
+      last.videos += 1;
+      last.ended_ms = Math.max(last.ended_ms, end(e));
     } else {
-      const session = { tv: e.tv, started_ms: e.started_ms, ms: e.watched_ms, videos: 1 };
+      const session = { tv: e.tv, started_ms: e.started_ms, ended_ms: end(e), ms: e.watched_ms, videos: 1 };
       out.push(session);
-      open.set(e.tv, { session, end: end(e) });
+      open.set(e.tv, session);
     }
   }
   return out.sort((a, b) => b.ms - a.ms);
@@ -102,19 +102,22 @@ export function inARow(all: Entry[]) {
   });
 }
 
+/** How many times a video played in one viewing. */
+export const timesOf = (e: Entry) => Math.max(1, Math.round(partOf(e) ?? 1));
+
 /** Videos seen again and again in one day, with the most times in a day. A video that
     repeats by itself is one long viewing, so its length tells the times. */
-export function repeated(all: Entry[]) {
+export function repeated(all: Entry[], least = AGAIN) {
   const days = new Map<string, { e: Entry; times: number }>();
   for (const e of all) {
     if (e.note) continue;
     const key = `${dayOf(e.started_ms)} ${e.tv} ${e.video_id}`;
     const day = days.get(key) ?? { e, times: 0 };
-    day.times += Math.max(1, Math.round(partOf(e) ?? 1));
+    day.times += timesOf(e);
     days.set(key, day);
   }
   const out = new Map<string, { e: Entry; times: number }>();
-  for (const day of days.values()) if (day.times >= AGAIN && day.times > (out.get(day.e.video_id)?.times ?? 0)) out.set(day.e.video_id, day);
+  for (const day of days.values()) if (day.times >= least && day.times > (out.get(day.e.video_id)?.times ?? 0)) out.set(day.e.video_id, day);
   return [...out.values()].sort((a, b) => b.times - a.times);
 }
 

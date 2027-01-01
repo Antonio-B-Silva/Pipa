@@ -13,8 +13,9 @@ What is done is in the [changelog](../../CHANGELOG.md). To suggest something, op
 
 ## Next
 
+- Goals that act on the TV, each with its own switch: stopping at the limit, breaks, bedtime, and fun only after something educational.
 - Alerts for sensitive words, with a suggested list in Portuguese that can be turned on and edited.
-- Reports in PDF and CSV.
+- Reports in PDF and CSV, per TV and period, with the goals.
 - Digital signature, for the program and its updates.
 - Translation, starting with English and Portuguese.
 - A "Let's watch something else?" page on the TV when something is blocked.

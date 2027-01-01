@@ -17,6 +17,10 @@ export const REACH: Record<Reach, string> = { most: "90% ou mais", half: "50% a 
 const FORMAT = { video: "Vídeos", short: "Shorts", unknown: "Sem formato" } as const;
 const TONE = { most: "success", half: "primary", video: "info", short: "warning" } as const;
 
+/** For a chart that measures itself only when it is born, and not while it loads or is empty:
+    as its key, it makes the chart be born again when there is something to draw. */
+export const drawn = (loading: boolean, any: boolean) => (loading ? "loading" : any ? "drawn" : "empty");
+
 export function Figures({ children }: { children: ReactNode }) {
   const all = Children.toArray(children);
   return <div className={`grid gap-4 ${COLUMNS[all.length] ?? ""}`}>{all}</div>;
@@ -50,6 +54,7 @@ export function Reached({ of, span, loading }: { of: Entry[]; span: Span; loadin
   };
   return (
     <FlowChart
+      key={drawn(loading, whole > 0)}
       title="Shorts e vídeos: quanto de cada um foi visto" hintLabel="Toque em uma etapa para ver os vídeos" emptyLabel="Nada neste período" loading={loading} height={260}
       columnLabels={["Tudo", "Formato", "Parte vista"]} /* Its table for screen readers would widen the page. */ className="relative overflow-hidden"
       nodes={[
