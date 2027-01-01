@@ -7,7 +7,7 @@ Electron and React, only for the screen. `Engine.exe`, in Blood (`apps/engine`),
 | `electron/main.cjs` | Windows, tray and the orders from the screen |
 | `electron/engine.cjs` | Starts the engine and talks to it |
 | `electron/history.cjs`, `shorts.cjs`, `categories.cjs` | The history, and what YouTube tells about its videos |
-| `electron/goals.cjs` | Measures the goals and tells through Windows, with the sums of `src/goals.ts` |
+| `electron/goals.cjs` | Measures the goals, tells through Windows and says what the engine holds, with the sums of `src/goals.ts` |
 | `electron/finder.cjs` | Finds the TVs on the home network |
 | `electron/updates.cjs`, `electron/swap.ps1` | New versions, for those who asked |
 | `electron/prefs.cjs`, `place.cjs`, `thumbnails.cjs` | Preferences, card position and thumbnails |

@@ -1,7 +1,8 @@
 import { AlertDialog, Badge, type BadgeVariant, Button, type ColumnDef, DataTable, Drawer, Empty, FunnelChart, Progress, RadioGroup, Select, Skeleton, Switch } from "@antoniobsilva/ui";
 import { type ReactNode, useMemo, useState } from "react";
-import { amountOf, funnel, type Goal, keptOf, type Kind, KINDS, measure, scopeOf, standing, type State } from "../goals";
+import { amountOf, canTell, funnel, type Goal, keptOf, type Kind, KINDS, measure, morningAfter, scopeOf, standing, type State } from "../goals";
 import { within } from "../habits";
+import { modeOf } from "../rules";
 import type { Pipa, Shell } from "../state";
 import { byChannel, only, spell } from "../stats";
 import type { PageProps } from "./Board";
@@ -16,7 +17,20 @@ const STATE: Record<State, { name: string; badge: BadgeVariant; tone: "primary" 
 const ALL = "all";
 export const newGoal = (): Goal => ({ id: crypto.randomUUID(), kind: "day", amount: KINDS.day.first, tv: "", profile: "" });
 
-/** What was agreed at home and how it goes. It only measures. */
+/** Where a goal that acts cannot pause anything, and why. `all` when that is everywhere. */
+function outOfReach(p: Pipa, g: Goal) {
+  const tvs = (p.news?.tvs ?? []).filter((tv) => !g.tv || g.tv === tv);
+  const mute = tvs.filter((tv) => modeOf(p.settings, tv) === "record");
+  const kids = g.profile === "normal" ? [] : (p.news?.beats ?? []).filter((b) => tvs.includes(b.tv) && !mute.includes(b.tv) && b.for_kids && !b.remote).map((b) => b.tv);
+  const list = (names: string[]) => `${names.length > 1 ? "nas TVs" : "na TV"} ${new Intl.ListFormat("pt-BR").format(names)}`;
+  const why = [
+    mute.length && (p.settings.master === "record" ? "Não pausa nenhuma TV: a chave geral está em Só gravar." : `Não pausa ${list(mute)}: o filtro está em Só gravar.`),
+    kids.length && `Não pausa o perfil infantil ${list(kids)}: falta autorizar o controle.`,
+  ].filter(Boolean).join(" ");
+  return { why, all: mute.length + kids.length >= tvs.length };
+}
+
+/** What was agreed at home and how it goes. */
 export function Goals({ p, shell, edit }: PageProps & { edit: (g: Goal) => void }) {
   const [marking, setMarking] = useState(false);
   const now = Date.now();
@@ -27,7 +41,7 @@ export function Goals({ p, shell, edit }: PageProps & { edit: (g: Goal) => void 
   const key = shell.key === "ok" ? "Educação e Ciência do YouTube já contam." : "Com a chave do YouTube, as categorias Educação e Ciência também contam.";
 
   if (!goals.length) return (
-    <Empty title="Nenhuma meta ainda" description="Combine um limite de tela, um teto de Shorts ou uma parte educativa. O Pipa mede e avisa; ele não bloqueia nada por causa de uma meta." action={<Button onClick={() => edit(newGoal())}>Criar a primeira meta</Button>} />
+    <Empty title="Nenhuma meta ainda" description="Combine um limite de tela, um teto de Shorts ou uma parte educativa. O Pipa mede e avisa. Se você quiser, também pausa a TV." action={<Button onClick={() => edit(newGoal())}>Criar a primeira meta</Button>} />
   );
   return (
     <div className="flex flex-col gap-6">
@@ -37,14 +51,19 @@ export function Goals({ p, shell, edit }: PageProps & { edit: (g: Goal) => void 
           const progress = measure(g, all, now, useful);
           const kept = keptOf(g, all, now);
           const { name, badge, tone } = STATE[progress.state];
+          const free = !!g.acts && shell.freed[g.id] > now;
+          const missing = g.acts && !free ? outOfReach(p, g) : null;
+          const holding = shell.holding.includes(g.id) && !missing?.all;
+          const letGo = (until: number) => window.pipa.save({ freed: { ...Object.fromEntries(Object.entries(shell.freed).filter(([, t]) => t > now)), [g.id]: until } });
           return (
             <div key={g.id} className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0"><p className="text-sm font-medium">{KINDS[g.kind].name}: {amountOf(g.kind, g.amount)}</p><p className="text-xs text-muted-foreground">{scopeOf(g)}</p></div>
-                <span className="flex shrink-0 items-center gap-3"><Badge variant={badge}>{name}</Badge><Button variant="outline" size="sm" aria-label={`Editar ${KINDS[g.kind].name}`} onClick={() => edit(g)}>Editar</Button></span>
+                <div className="min-w-0"><p className="text-sm font-medium">{KINDS[g.kind].name}: {amountOf(g.kind, g.amount)}</p><p className="text-xs text-muted-foreground">{scopeOf(g)}. {!g.acts ? "Só mede." : free ? "Sem pausar a TV até as 6h." : "Pausa a TV."}</p></div>
+                <span className="flex shrink-0 flex-wrap items-center justify-end gap-3">{holding ? <Badge variant="destructive">Pausando</Badge> : <Badge variant={badge}>{name}</Badge>}{holding && <Button variant="outline" size="sm" onClick={() => letGo(morningAfter(now))}>Liberar hoje</Button>}{free && <Button variant="outline" size="sm" onClick={() => letGo(0)}>Voltar a pausar</Button>}<Button variant="outline" size="sm" aria-label={`Editar ${KINDS[g.kind].name}`} onClick={() => edit(g)}>Editar</Button></span>
               </div>
               <Progress aria-label={`${KINDS[g.kind].name}: ${standing(g, progress)}`} value={progress.part * 100} tone={tone} />
               <p className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground"><span className="text-foreground">{standing(g, progress)}</span>{!!kept?.days && <span>Nos últimos 7 dias, {kept.kept} de {kept.days} com tela ficaram dentro</span>}</p>
+              {missing?.why && <p className="text-xs text-warning">{missing.why}</p>}
             </div>
           );
         })}
@@ -74,6 +93,8 @@ export function GoalEditor({ p, shell, goal, close }: { p: Pipa; shell: Shell; g
   const [draft, setDraft] = useState(goal);
   const old = shell.goals.some((g) => g.id === goal.id);
   const tvs = p.news?.tvs ?? [];
+  const able = draft.kind !== "useful" || canTell(p.past ?? [], shell.useful);
+  const missing = draft.acts && able ? outOfReach(p, draft).why : "";
   const save = (goals: Goal[]) => { window.pipa.save({ goals }); close(); };
   const label = { night: "Hora de dormir", useful: "Pelo menos", again: "No máximo", pause: "Tempo seguido", day: "No máximo", week: "No máximo", shorts: "No máximo" }[draft.kind];
   return (
@@ -81,7 +102,7 @@ export function GoalEditor({ p, shell, goal, close }: { p: Pipa; shell: Shell; g
       <Drawer.Content side="right">
         <Drawer.Header>
           <Drawer.Title>{old ? "Editar meta" : "Nova meta"}</Drawer.Title>
-          <Drawer.Description>O Pipa mede e avisa. A TV continua como está.</Drawer.Description>
+          <Drawer.Description>O Pipa mede e avisa. Ele só pausa a TV se você ligar isso abaixo.</Drawer.Description>
         </Drawer.Header>
         <Drawer.Body className="flex flex-col gap-6">
           <Field name="O que combinar">
@@ -105,6 +126,10 @@ export function GoalEditor({ p, shell, goal, close }: { p: Pipa; shell: Shell; g
               </Select.Root>
             </Field>
           )}
+          <div className="flex flex-col gap-2 border-t border-border pt-6">
+            <Setting name="Pausar a TV" about={able ? KINDS[draft.kind].act : "Antes, marque algum canal como educativo ou adicione a chave do YouTube."}><Switch aria-label="Pausar a TV" disabled={!able} checked={able && !!draft.acts} onCheckedChange={(acts: boolean) => setDraft({ ...draft, acts })} /></Setting>
+            {missing && <p className="text-xs text-warning">{missing}</p>}
+          </div>
         </Drawer.Body>
         <Drawer.Footer className="justify-between">
           {old ? <Remove name={KINDS[goal.kind].name} onYes={() => save(shell.goals.filter((g) => g.id !== goal.id))} /> : <Button variant="outline" onClick={close}>Cancelar</Button>}
@@ -122,7 +147,7 @@ function Remove({ name, onYes }: { name: string; onYes: () => void }) {
       <AlertDialog.Content>
         <AlertDialog.Header>
           <AlertDialog.Title>Remover a meta “{name}”?</AlertDialog.Title>
-          <AlertDialog.Description>O Pipa deixa de medir e de avisar sobre ela. O histórico continua igual.</AlertDialog.Description>
+          <AlertDialog.Description>O Pipa deixa de medir, de avisar e de pausar a TV por ela. O histórico continua igual.</AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
           <AlertDialog.Cancel>Manter</AlertDialog.Cancel>

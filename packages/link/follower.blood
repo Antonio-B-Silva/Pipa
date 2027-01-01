@@ -2,9 +2,9 @@
 /// what is on. Used by the terminal and by the window.
 namespace link.follower
 
-/// How long to wait for news. A choice made in the window takes at most this
-/// long to reach the TV.
-const WAIT_MS: u64 = 10000
+/// Silence is normal when nothing changes on the TV. After this much of it, a new
+/// session makes sure the old one is not lost.
+const LOST_MS: u64 = 60000
 
 /// What a follower tells whoever holds it, the moment it happens.
 @derive(Eq, Show)
@@ -56,6 +56,7 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
     say("Following ${name}. Ctrl+C to quit.\n")
     let told = false
     let checked_ms: u64 = 0
+    let heard_ms = link.hour.now_ms(hour)
     while !stop.is_cancelled() {
         // The steady clock drifts a little and may stop while the PC sleeps.
         if link.hour.now_ms(hour) > asked_ms + 1800000 { hour = link.hour.ask(); asked_ms = link.hour.now_ms(hour) }
@@ -90,7 +91,12 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
         } else { checked_ms = 0 }
         speak(desk, heard, by_pc(link.watch.beat_of(w, by, link.hour.now_ms(hour)), now_ms()))
 
-        let news: Result<Vec<lounge.Message>, link.net.Problem> = try { lounge.parse_messages(link.net.Web.send(lounge.poll_request(screen, session), WAIT_MS)?) catch { _ => fail link.net.Problem.Offline("odd answer") } }
+        let news: Result<Vec<lounge.Message>, link.net.Problem> = try listen(screen, session, link.watch.wait_ms(w, h, link.hour.now_ms(hour)))
+        let now = link.hour.now_ms(hour)
+        if news is .Err(.Quiet) { if now >= heard_ms && now < heard_ms + LOST_MS { continue } }
+        heard_ms = now
+        // Nothing failed after a long silence, so there is nothing to give time to.
+        let at_once = news is .Err(.Quiet)
         match news {
             .Ok(list) => {
                 lounge.acknowledge(mut session, list)
@@ -103,11 +109,11 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
                     }
                 }
             },
-            .Err(.Quiet) => {},
             // The session ended; open another. Until one opens, stay silent:
             // the window must know nobody is with the TV.
             .Err(_) => loop {
-                if stop.wait_timeout(5000000000) { break }
+                if !at_once && stop.wait_timeout(5000000000) { break }
+                at_once = false
                 if (try connect(screen, "pipa-follow")).ok() is .Some((fresh_screen, fresh, again)) {
                     for m in again { if link.watch.observe(mut w, m.event, link.hour.now_ms(hour)) is .Some(done) { keep(desk, heard, done, say) } }
                     hour = link.hour.ask()
@@ -123,6 +129,12 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
     // Gone: whoever comes next need not wait for the silence.
     speak(desk, heard, core.store.Beat { at_ms: 0, ..link.watch.beat_of(w, by, 0) })
     true
+}
+
+/// The news of the session. `Quiet` when none came in time, which is not a failure.
+pub fn listen(screen: lounge.Screen, session: lounge.Session, wait_ms: u64) -> Vec<lounge.Message> needs { link.net.Web } fails { link.net.Problem } {
+    let body = link.net.Web.send(lounge.poll_request(screen, session), wait_ms)?
+    lounge.parse_messages(body) catch { _ => fail .Offline("odd answer") }
 }
 
 /// A beat is read by a program that looks at the PC's clock, so it goes by it.

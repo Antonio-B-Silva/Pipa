@@ -2,6 +2,14 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.7.0 (not published yet)
+
+- Goals can pause the TV. Each has its own switch, off by default: the time is over, the Shorts cap, the hour before bed, a 10 minute break, a repeated video, or anything that is not educational while the educational part is missing.
+- **Liberar hoje** lets a goal go until 6 in the morning. Closing Pipa also lets every TV go.
+- A goal says when it cannot pause a TV: its filter only records, or the kids profile has no permission for the remote.
+- Blocks, swaps and pauses reach the TV sooner. Pipa took 10 seconds without news for a lost connection, and then missed what the TV did for about 5 seconds.
+- A time under a minute fits inside the ring charts.
+
 ## 0.6.0 (2026-12-31)
 
 - Goals, a new tab of the parental controls: a limit per day or per week, a cap on Shorts, screens off before bed, breaks, a share of educational videos and no repeats. Each for every TV or one, and for every profile or one. They measure and block nothing.

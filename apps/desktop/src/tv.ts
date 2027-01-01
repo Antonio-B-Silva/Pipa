@@ -4,7 +4,7 @@ import { modeOf, type Settings } from "./rules.ts";
 
 export interface Beat {
   tv: string; for_kids: boolean; remote: boolean; video_id: string; title: string; channel: string; channel_id: string;
-  playing: boolean; state: string; position_ms: number; duration_ms: number; place_ms: number;
+  playing: boolean; state: string; position_ms: number; duration_ms: number; place_ms: number; /** Why Pipa stopped it, if it did. */ note: string;
 }
 export type TvState = "offline" | "down" | "stuck" | "warming" | "notv" | "lost" | "off" | "away" | "idle" | "loading" | "ad" | "playing" | "paused";
 export interface Known { tvs: string[]; beats: Beat[]; settings: Settings }

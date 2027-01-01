@@ -13,3 +13,21 @@ test "a viewing is told once as it grows, and not when nothing changed" {
     let _ = std.sync.Mutex.into_inner(move desk)
     assert told == [2, 9]
 }
+
+layer Web.Silent: link.net.Web {
+    fn send(_r: lounge.Request, _wait_ms: u64) -> str fails { link.net.Problem } { fail .Quiet }
+    fn date() -> str fails { link.net.Problem } { fail .Quiet }
+}
+
+test "no news in time is silence, not a lost session" {
+    let screen = lounge.Screen { screen_id: "s1", token: "t", name: "Quarto" }
+    let session = lounge.Session { sid: "a", gsid: "b", last_index: 0, next_rid: 2 }
+    provide { Web.Silent } {
+        let news: Result<Vec<lounge.Message>, link.net.Problem> = try listen(screen, session, 10)
+        assert news is .Err(.Quiet)
+    }
+    provide { link.net.Web.Canned("nonsense") } {
+        let news: Result<Vec<lounge.Message>, link.net.Problem> = try listen(screen, session, 10)
+        assert news is .Err(.Offline(_))
+    }
+}

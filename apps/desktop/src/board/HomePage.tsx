@@ -1,6 +1,6 @@
 import { Badge, Button, Chart, DonutChart, DotMatrixChart, Empty, Skeleton, SlidingNumber } from "@antoniobsilva/ui";
 import { Duration } from "../shared";
-import { between, byChannel, byDay, byHour, cut, dateOf, dayName, dayOf, type Entry, hourOf, only, spell, total, weekday } from "../stats";
+import { between, byChannel, byDay, byHour, cut, dateOf, dayName, dayOf, type Entry, hourOf, only, spell, spellShort, total, weekday } from "../stats";
 import { go } from "../state";
 import { NoVideo, NowPlaying } from "../playing";
 import { midway, TV } from "../tv";
@@ -34,7 +34,7 @@ export function HomePage({ p, shell, open }: PageProps) {
         <Figure name="Hoje" loading={loading}><Duration ms={days.at(-1)!} className="text-3xl" /></Figure>
         <Figure name={shell.period === 7 ? "Em 7 dias" : "Em 30 dias"} loading={loading}><Duration ms={whole} className="text-3xl" /></Figure>
         <Figure name="Média por dia" loading={loading}><Duration ms={whole / shell.period} className="text-3xl" /></Figure>
-        <Figure name="Bloqueados ou trocados" loading={loading}><p className="font-display text-3xl leading-none tabular-nums"><SlidingNumber number={cut(now)} /></p></Figure>
+        <Figure name="Cortados pelo Pipa" loading={loading}><p className="font-display text-3xl leading-none tabular-nums"><SlidingNumber number={cut(now)} /></p></Figure>
       </Figures>
 
       {shell.period === 7 ? (
@@ -68,8 +68,8 @@ function Channels({ of, whole, loading }: { of: ReturnType<typeof byChannel>; wh
   // The ring takes five slices: four channels and the rest.
   const top = of.length > 5 ? of.slice(0, 4) : of;
   const rest = whole - top.reduce((sum, c) => sum + c.ms, 0);
-  const slices = top.filter((c) => c.ms > 0).map((c) => ({ id: c.id || "none", label: c.name, value: c.ms, formattedValue: spell(c.ms) }));
-  if (rest > 0) slices.push({ id: "others", label: "Outros canais", value: rest, formattedValue: spell(rest) });
+  const slices = top.filter((c) => c.ms > 0).map((c) => ({ id: c.id || "none", label: c.name, value: c.ms, formattedValue: spellShort(c.ms) }));
+  if (rest > 0) slices.push({ id: "others", label: "Outros canais", value: rest, formattedValue: spellShort(rest) });
   return <DonutChart title="Canais mais vistos" hintLabel="Parte do tempo total" totalLabel={spell(whole, true)} totalCaption="no período" emptyLabel="Nada neste período" size={184} loading={loading} slices={slices} />;
 }
 

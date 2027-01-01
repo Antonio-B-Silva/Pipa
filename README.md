@@ -2,7 +2,7 @@
 
 <div align="center">
   <img src="packages/brand/signature-card.svg" alt="Pipa" width="320">
-  <p>It flies, you hold the line: see and look after what plays on YouTube on the TVs at home.</p>
+  <p>Know what's on the TV. Decide what stays.</p>
   <p>
     <a href="docs/wiki/Home.md"><strong>Explore the docs »</strong></a><br><br>
     <a href="#download">Download</a> ·
@@ -47,7 +47,7 @@ Limiting YouTube on a TV usually depends on the account or profile open on it. P
 - History per TV, with title, channel, link, time, minutes watched and profile (kids or regular).
 - Shorts and videos told apart, with how much of each was watched.
 - Optional [parental controls](docs/wiki/Parental-controls.md): sessions, agreed hours, new channels, pace and more.
-- [Goals](docs/wiki/Parental-controls.md#goals) agreed at home, such as an hour a day or 30% educational, with progress and a notice from Windows.
+- [Goals](docs/wiki/Parental-controls.md#goals) agreed at home, such as an hour a day or 30% educational, with progress, a notice from Windows and, if you turn it on, a pause on the TV.
 - You choose how long the history stays, and can erase it or start over.
 - Rules per channel and per video: allow, block or swap for another video.
 - One TV or all of them, from the picker at the top of the sidebar.
@@ -170,7 +170,7 @@ The same checks run on every change. A `v*` tag on `main` tests, builds and publ
 | Pausing in the kids profile, through the TV's remote | Tested on a Samsung TV, from the command line |
 | Searching the network and linking without a code | Tested with a simulated TV; a real one is still missing |
 | Blocking, swapping and master switch in the dashboard | Tested with simulated data; a real TV is still missing |
-| Goals and their notices | Tested with simulated data. They measure and do not act on the TV |
+| Goals, their notices and the pause on the TV | Tested with a simulated TV; a real one is still missing |
 | Swapping a video in the kids profile | Not possible: the TV only accepts play and pause |
 
 Pipa pauses or swaps after the video starts, so the first seconds may play. It is a helping hand and does not replace an adult being there. See the [roadmap](docs/wiki/Roadmap.md).

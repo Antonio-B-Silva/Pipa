@@ -9,7 +9,7 @@ import { Pick } from "./Filters";
 import { VideoCell } from "./VideoCell";
 import { PROFILE } from "./VideosPage";
 
-const NOTE: Record<string, string> = { blocked: "Foi cortado por estar bloqueado.", stopped: "Foi pausado pela regra de parar tudo.", swapped: "Foi trocado por outro vídeo.", waiting: "Foi cortado porque o canal ainda não foi liberado." };
+const NOTE: Record<string, string> = { blocked: "Foi cortado por estar bloqueado.", stopped: "Foi pausado pela regra de parar tudo.", swapped: "Foi trocado por outro vídeo.", goal: "Foi pausado por uma meta.", waiting: "Foi cortado porque o canal ainda não foi liberado." };
 
 /** One video of the history and what to decide about it. */
 export function VideoSheet({ p, seen, close }: { p: Pipa; seen: { e: Entry; swap: boolean } | null; close: () => void }) {

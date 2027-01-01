@@ -13,6 +13,12 @@ const MOST_TRIES: u64 = 4
 /// A profile told this soon after a video started is the one it started on.
 const SETTLE_MS: u64 = 10000
 
+/// How long to wait for the TV before looking at the rules again. What a goal says about
+/// a video comes just after it starts.
+const WAIT_MS: u64 = 10000
+const SOON_MS: u64 = 2000
+const NEW_MS: u64 = 15000
+
 pub struct Watch {
     tracker: link.history.Tracker,
     about: link.net.About,
@@ -130,7 +136,8 @@ pub fn order(mut w: Watch, h: core.hub.Hub, now_ms: u64) -> Option<lounge.Comman
     if !w.present || (w.for_kids && !w.has_remote) || w.tries >= MOST_TRIES || w.video_id.is_empty() || (!w.guessed && (w.state == .Paused || w.state == .Stopped)) { return .None }
     // A clock set back must not silence Pipa until it catches up.
     if w.sent_ms > 0 && now_ms >= w.sent_ms && now_ms < w.sent_ms + PATIENCE_MS { return .None }
-    let act = core.hub.judge(h, w.tracker.tv, w.video_id, w.about.channel_id)
+    // A goal only pauses: whatever took the video's place could be over it too.
+    let act = if core.hub.held(h, w.tracker.tv, w.profile, w.video_id) { core.hub.Act { command: .Some(lounge.Command.Pause), note: "goal" } } else { core.hub.judge(h, w.tracker.tv, w.video_id, w.about.channel_id) }
     if act.command.is_none() { return .None }
     w.pending = act.note.clone()
     w.sent_ms = now_ms
@@ -148,6 +155,11 @@ pub fn order(mut w: Watch, h: core.hub.Hub, now_ms: u64) -> Option<lounge.Comman
         return .Some(.Pause)
     }
     act.command.clone()
+}
+
+pub fn wait_ms(w: Watch, h: core.hub.Hub, now_ms: u64) -> u64 {
+    let new = w.video_id.len() > 0 && now_ms >= w.since_ms && now_ms < w.since_ms + NEW_MS
+    if new && core.hub.mode_of(h, w.tracker.tv) != .RecordOnly { SOON_MS } else { WAIT_MS }
 }
 
 fn place(mut w: Watch, position_ms: u64, duration_ms: u64, now_ms: u64) {

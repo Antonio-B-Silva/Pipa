@@ -22,7 +22,9 @@ export function NowPlaying({ p, beat, wide, onSwap }: { p: Pipa; beat: Beat; wid
   const rule = ruleOf(p.settings, beat);
   const recording = modeOf(p.settings, beat.tv) === "record";
   const stopped = modeOf(p.settings, beat.tv) === "stop";
-  const cut = stopped || (rule !== "" && rule !== "allow");
+  // The note stays with the video: once it plays again, a goal no longer stops it.
+  const held = beat.note === "goal" && !beat.playing;
+  const cut = stopped || held || (rule !== "" && rule !== "allow");
   const usable = !beat.for_kids || beat.remote;
   const before = p.news?.before.find((b) => b.tv === beat.tv);
   const waiting = p.state === "loading";
@@ -46,7 +48,7 @@ export function NowPlaying({ p, beat, wide, onSwap }: { p: Pipa; beat: Beat; wid
           {cut ? (
             <motion.div key="cut" className="absolute inset-0 flex items-end bg-background/60 p-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={t.overlay}>
               <motion.img src={rabiolaInverted} alt="" className="absolute right-2 bottom-1 h-3/4" initial={{ y: t.distance * 4, rotate: 0 }} animate={{ y: 0, rotate: t.distance ? [0, -8, 6, 0] : 0 }} transition={{ ...t.smooth, rotate: { duration: 0.7, ease: "easeInOut" } }} />
-              <Badge variant="destructive">{stopped || !rule ? MODE.stop.name : RULE[rule]}</Badge>
+              <Badge variant="destructive">{stopped ? MODE.stop.name : rule && rule !== "allow" ? RULE[rule] : "Pausado por uma meta"}</Badge>
             </motion.div>
           ) : p.state !== "playing" && (
             <motion.div key={p.state} className="absolute inset-0 flex items-end bg-background/40 p-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={t.overlay}>

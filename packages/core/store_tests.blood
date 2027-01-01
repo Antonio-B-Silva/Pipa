@@ -57,3 +57,13 @@ test "a beat from an older follower still reads, and goes quiet" {
         assert b.by == "" && b.video_id == "" && fresh(b, 100000 + QUIET_MS) && !fresh(b, 100001 + QUIET_MS)
     }
 }
+
+test "what the goals stop is kept whole, and replaced whole" {
+    provide { std.sys.MemFs } {
+        assert load_holds()?.is_empty()
+        save_holds([Hold { tv: "Quarto" }, Hold { video_id: "aaaaaaaaaaa" }])?
+        assert load_holds()?.len() == 2
+        save_holds([])?
+        assert load_holds()?.is_empty()
+    }
+}

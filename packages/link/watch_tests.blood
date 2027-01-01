@@ -194,3 +194,25 @@ test "a TV turned off stops counting, and may come back" {
     let .Some(again) = so_far(mut w, 73000) else { assert false; return }
     assert again.watched_ms == 2000
 }
+
+test "a goal pauses even an approved video, again when resumed, until it lets go" {
+    let h = hub(.Filter, [choice("bom", "allow", "")])
+    let w = watch("Quarto")
+    start(mut w, "GOOD_VIDEO1", "bom", 1000)
+    assert order(mut w, h, 1000).is_none()
+    h.holds = [core.store.Hold { tv: "Quarto" }]
+    assert order(mut w, h, 5000) == .Some(lounge.Command.Pause)
+    let _ = observe(mut w, state(.Paused), 5500)
+    assert w.note == "goal" && order(mut w, h, 9000).is_none()
+    let _ = observe(mut w, state(.Playing), 20000)
+    assert order(mut w, h, 20000) == .Some(lounge.Command.Pause)
+    h.holds = []
+    assert order(mut w, h, 30000).is_none()
+}
+
+test "the rules are looked at sooner just after a video starts" {
+    let w = watch("Quarto")
+    start(mut w, "GOOD_VIDEO1", "bom", 100000)
+    assert wait_ms(w, hub(.Filter, []), 105000) == 2000 && wait_ms(w, hub(.Filter, []), 120000) == 10000
+    assert wait_ms(w, hub(.RecordOnly, []), 105000) == 10000
+}

@@ -90,6 +90,9 @@ export function spell(ms: number, tight = false) {
   return rest ? `${h} h ${rest} min` : `${h} h`;
 }
 
+/** For the middle of a ring, where "menos de 1 min" does not fit. */
+export const spellShort = (ms: number) => (ms > 0 && ms < 6e4 ? "<1 min" : spell(ms));
+
 export const clock = (ms: number) => {
   const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
   return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(s % 60).padStart(2, "0")}`;

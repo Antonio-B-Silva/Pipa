@@ -2,7 +2,7 @@
 
 An optional page with how the watching goes, not only how much. It is off until you turn on **Configurações > Controle parental** (Settings > Parental controls). It reads the history Pipa already keeps, and turning it off erases nothing.
 
-Everything there counts what played on the YouTube of the linked TVs, with the computer on. It measures and tells; to block, use the [rules](Rules-and-master-switch.md).
+Everything there counts what played on the YouTube of the linked TVs, with the computer on. It measures and tells, and a goal can also [pause the TV](#goals-that-pause-the-tv). To block a video or a channel, use the [rules](Rules-and-master-switch.md).
 
 ## Overview
 
@@ -19,7 +19,7 @@ The **Visão geral** tab. Pick the period at the top: **Agora** (the last hour),
 | **Categorias** (Categories) | Education, games, music and the others, as the creator chose. Needs the key below |
 | **Ritmo** (Pace) | Videos left in less than 30 seconds, and videos that started within 20 seconds of the end of the one before |
 | **Vídeos repetidos** (Repeated) | Seen 3 times or more on the same day |
-| **Tentativas bloqueadas** (Blocked) | What Pipa cut or swapped |
+| **Tentativas bloqueadas** (Blocked) | What Pipa cut, swapped or paused |
 
 ## Goals
 
@@ -35,11 +35,32 @@ What was agreed at home goes in the **Metas** tab. **Nova meta** (New goal) asks
 | **Conteúdo educativo** (Educational) | The part of the week's time in educational videos |
 | **Sem repetição** (No repeats) | How many times the same video played today |
 
-- **Goals block nothing.** The TV goes on as it is.
+- **A goal only measures** until you turn on **Pausar a TV** (Pause the TV) in it.
 - **The notice comes from Windows, on this computer**: once at 80% of a limit, or 15 minutes before screens off, and once when it is over. For repeats, only when over; for the educational part, when it is reached. Turn it off in **Avisar pelo Windows**. A goal that is already over when you create it does not notify.
 - **A goal is about TVs and profiles, not people.** Two children on the same profile add up.
 - **Educational** is every video of the channels you mark in **Canais educativos** (Educational channels). With the key below, also the Education and the Science and technology categories.
 - **The funnel** starts from all the time watched and keeps, step by step, what was within the hours, within the limit, not repeated and educational. It appears with two goals or more, and shows only the steps you have a goal for. The agreed hours count as one.
+
+## Goals that pause the TV
+
+Each goal has its own switch, **Pausar a TV**, off by default.
+
+| Goal | What it pauses |
+| --- | --- |
+| **Limite por dia**, **Limite por semana** | Everything, until the day or the week ends |
+| **Teto de Shorts** | Each Short, until the day ends. Other videos go on |
+| **Desligar antes de dormir** | Everything, from 1 hour before bedtime until 6 in the morning |
+| **Pausas** | Everything on that TV for 10 minutes. Trying to play does not make it longer |
+| **Conteúdo educativo** | What is not educational, while the educational part is missing |
+| **Sem repetição** | Only the video that was repeated |
+
+- **It pauses within about 20 seconds** of the limit. Pressing play again pauses again.
+- **Liberar hoje** (Let go today) stops the pauses of that goal until 6 in the morning. **Voltar a pausar** (Pause again) undoes it.
+- **It needs Pipa open.** With Pipa closed or the computer off, no goal pauses anything.
+- **A TV in Só gravar is never paused**, and the goal says so.
+- **The kids profile** is paused through the TV's remote, which needs [its permission](Kids-profile.md).
+- **Shorts and categories** are known some seconds after the video starts, so the start of it may play.
+- **Conteúdo educativo** needs a marked channel or the key below to have how to tell.
 
 ## What it cannot know
 

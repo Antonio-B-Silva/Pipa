@@ -107,7 +107,8 @@ function start() {
   engine.on("line", (line) => {
     if (line.kind === "recent" || line.kind === "viewing") return keep(line.entries ?? [line.entry]);
     send("line", line);
-    if (line.kind === "news") warned = false;
+    if (line.kind === "news") { warned = false; goals.act(line.beats); }
+    if (line.kind === "down") goals.fresh();
     if (!line.stuck || warned) return;
     warned = true;
     say("warning", "O Pipa parou de acompanhar as TVs", "O antivírus pode ter retirado uma parte dele. Abra o Pipa para ver como resolver.");
@@ -117,7 +118,7 @@ function start() {
   categories = new Categories(history, { file: path.join(DATA, "youtube.key"), safe: safeStorage, fetch: (url, how) => net.fetch(url, how), wanted: () => prefs.now.parental });
   categories.on("change", shell);
   // The same sums as the screen, built by vite.
-  goals = new Goals({ history, prefs, sums: require("../dist/main/goals.js"), tell: (n) => say("info", n.title, n.content, { page: "parental", sub: "goals" }) });
+  goals = new Goals({ history, prefs, sums: require("../dist/main/goals.js"), tell: (n) => say("info", n.title, n.content, { page: "parental", sub: "goals" }), stop: (holds) => engine.hold(holds), changed: shell });
   tidy();
   setInterval(tidy, TIDY_MS);
   if (history.damaged) say("warning", "O histórico não abriu", "O arquivo estava danificado e foi guardado à parte. O Pipa começou um histórico novo.");
@@ -212,12 +213,13 @@ function save(change) {
   if (change.parental) categories.go();
   // Whoever changes the goals is looking at them: no need to tell.
   if (change.goals || change.useful || change.parental) goals.go(true);
+  if (change.goals || change.useful || change.freed || change.parental !== undefined) goals.act();
   if (change.cover !== undefined && alive(board)) board.setFullScreen(prefs.now.cover);
   if (pinned && !prefs.now.pinned) place();
   shell();
 }
 
-const shell = () => send("shell", { ...prefs.now, open, leaving, autostart: autostart(), version: app.getVersion(), fresh: versions?.now ?? null, key: categories?.state ?? "none" });
+const shell = () => send("shell", { ...prefs.now, open, leaving, autostart: autostart(), version: app.getVersion(), fresh: versions?.now ?? null, key: categories?.state ?? "none", holding: goals?.holding ?? [] });
 
 /** Windows keeps this choice: it can also be changed over there. */
 function autostart(on) {

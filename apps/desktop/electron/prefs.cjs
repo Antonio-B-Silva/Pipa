@@ -11,7 +11,7 @@ const METRICS = ["reach", "hours", "sessions", "tvs", "channels", "newcomers", "
 /** The same names as in `src/goals.ts`. */
 const GOALS = ["day", "week", "shorts", "night", "pause", "useful", "again"];
 const short = (v) => typeof v === "string" && v.length < 100;
-const goal = (g) => short(g?.id) && g.id !== "" && GOALS.includes(g.kind) && Number.isInteger(g.amount) && g.amount > 0 && g.amount <= 10080 && short(g.tv) && ["", "kids", "normal"].includes(g.profile);
+const goal = (g) => short(g?.id) && g.id !== "" && GOALS.includes(g.kind) && Number.isInteger(g.amount) && g.amount > 0 && g.amount <= 10080 && short(g.tv) && ["", "kids", "normal"].includes(g.profile) && [undefined, true, false].includes(g.acts);
 const KNOWN = {
   original: [false, flag], dark: [false, flag], radius: ["soft", one("sharp", "subtle", "soft")], motion: ["full", one("full", "reduced", "none")],
   density: ["default", one("compact", "default", "comfortable")], text: ["default", one("default", "large", "larger")], contrast: ["default", one("default", "more")],
@@ -30,6 +30,8 @@ const KNOWN = {
   // What was agreed at home, the channels that count as educational, whether Windows tells,
   // and what it already told about each goal.
   goals: [[], (v) => Array.isArray(v) && v.length <= 50 && v.every(goal)], useful: [[], (v) => Array.isArray(v) && v.length <= 2000 && v.every(short)], notices: [true, flag],
+  // Until when each goal lets the TVs go.
+  freed: [{}, (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(number)],
   warned: [{}, (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(short)],
   pinned: [false, flag], at: [null, (v) => v === null || (number(v?.right) && number(v?.bottom))],
   board: [null, (v) => v === null || ["x", "y", "width", "height"].every((k) => number(v?.[k]))], full: [false, flag],

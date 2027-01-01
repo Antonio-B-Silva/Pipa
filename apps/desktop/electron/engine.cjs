@@ -71,6 +71,13 @@ class Engine extends EventEmitter {
   /** Forgets the viewings that started before then. */
   erase(before_ms) { if (this.child) this.write({ act: "erase", before_ms }); }
 
+  /** All that the goals stop from now on. False without an engine. */
+  hold(holds) {
+    if (!this.child) return false;
+    this.write({ act: "hold", holds });
+    return true;
+  }
+
   write(order) { this.child.stdin.write(JSON.stringify(order) + "\n"); }
 
   // Closing its input asks it to stop; only insist if it stays.

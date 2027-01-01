@@ -35,6 +35,8 @@ The picker at the top of the sidebar says which TV the pages are about. With mor
 | Stop every TV now | **Configurações > Chave geral** (Settings > Master switch) |
 | Keep less history, erase it or start over | **Configurações > Dados** (Settings > Data) |
 | Agree on a limit and be told about it | **Controle parental > Metas > Nova meta** (New goal) |
+| Have a goal pause the TV | **Controle parental > Metas > Editar > Pausar a TV** |
+| Let it play today even so | **Controle parental > Metas > Liberar hoje** |
 | See only Shorts, or only videos | **Shorts** or **Vídeos**, at the top of **Início** and **Vídeos** |
 | See which videos were watched to the end | Click **90% ou mais** in the chart of **Início**, or filter **Vídeos** by part watched |
 | Change colors, text or contrast | **Aparência**, at the top of the dashboard |

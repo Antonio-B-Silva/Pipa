@@ -30,9 +30,9 @@ Nobody asks "did anything change?" over and over. Each part tells the next:
 3. `engine.cjs` emits the line. `history.cjs` keeps the viewings and emits what changed in them.
 4. The windows get only that, and update what they already had.
 
-The engine still looks at its files every 5 seconds, because a TV that went quiet says nothing. Each TV's rules are read again when it speaks or, at most, every 10 seconds.
+The engine still looks at its files every 5 seconds, because a TV that went quiet says nothing. Each TV's rules are read again when it speaks or, at most, every 10 seconds, and every 2 in the first 15 of a video. No news in that time is normal; after a minute of silence the session is opened again, in case it was lost.
 
-`shorts.cjs` listens to the history and asks YouTube, one video at a time, whether it is a Short. `categories.cjs` does the same for category and length, 50 at a time, if there is a key. `goals.cjs` measures the goals and asks Windows to tell about them. Its sums are `src/goals.ts`, the same file the screen uses, which the build also compiles to `dist/main`.
+`shorts.cjs` listens to the history and asks YouTube, one video at a time, whether it is a Short. `categories.cjs` does the same for category and length, 50 at a time, if there is a key. `goals.cjs` measures the goals, asks Windows to tell about them and sends the engine the list of what to hold: a TV, a profile, a video, or all of them. The engine only obeys the list, which it empties when it starts and when it ends. Its sums are `src/goals.ts`, the same file the screen uses, which the build also compiles to `dist/main`.
 
 ## Data
 
@@ -42,6 +42,7 @@ Everything is in `data/`.
 | --- | --- | --- |
 | `pipa.db` | The whole history, in SQLite: `videos` and `viewings` | `history.cjs` |
 | `recent.json` | The latest 300 viewings, for "previous" and for what replaces a blocked video | The engine |
+| `holds.json` | What the goals pause now | The engine |
 | `rules.json`, `tvs.json`, `remotes.json` | Rules, TVs and permissions | The engine |
 | `live.json` | What is on now, so that two programs never follow the same TV | The engine |
 | `preferences.json` | Appearance and choices of the screen | `prefs.cjs` |

@@ -87,3 +87,12 @@ test "the general mode beats that of each TV, which stays underneath" {
         assert mode_of(h, "Quarto") == .Strict && core.store.load_settings()?.master == ""
     }
 }
+
+test "a goal holds a TV, a profile or one video, and never one that only records" {
+    let h = sample(.Filter, [])
+    h.holds = [core.store.Hold { profile: "kids" }, core.store.Hold { tv: "Quarto", video_id: "aaaaaaaaaaa" }, core.store.Hold { tv: "Sala" }]
+    assert held(h, "Quarto", "kids", "bbbbbbbbbbb") && held(h, "Quarto", "normal", "aaaaaaaaaaa")
+    assert !held(h, "Quarto", "normal", "bbbbbbbbbbb") && !held(h, "Sala", "normal", "aaaaaaaaaaa")
+    h.tvs[0].mode = .RecordOnly
+    assert !held(h, "Quarto", "kids", "aaaaaaaaaaa")
+}

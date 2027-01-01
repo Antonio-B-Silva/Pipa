@@ -7,7 +7,7 @@ import type { Goal } from "../goals";
 import { METRICS, type Metric } from "../metrics";
 import { Duration } from "../shared";
 import { go, type Shell } from "../state";
-import { byChannel, byHour, cut, dayName, dayOf, hourOf, only, spell, total } from "../stats";
+import { byChannel, byHour, cut, dayName, dayOf, hourOf, only, spell, spellShort, total } from "../stats";
 import type { PageProps } from "./Board";
 import { Figure, Figures, Hours, percent, Reached } from "./Charts";
 import { ProfilePick, SpanPick } from "./Filters";
@@ -99,7 +99,7 @@ function Overview({ p, shell, open }: PageProps) {
         {split("repeated", "Vídeos repetidos", "Vistos 3 vezes ou mais no mesmo dia.", !again.length ? <Empty compact title="Nenhum vídeo se repetiu tanto" /> : (
           <ul className="-mx-2 flex flex-col divide-y divide-border">{again.slice(0, 4).map(({ e, times }) => <li key={e.video_id}><VideoCell e={e} note={`${times} vezes em um dia`} onClick={() => open(e)} /></li>)}</ul>
         ))}
-        {split("stopped", "Tentativas bloqueadas", "O que o Pipa cortou ou trocou.", !stopped.length ? <Empty compact title="Nenhum bloqueio neste período" /> : (
+        {split("stopped", "Tentativas bloqueadas", "O que o Pipa cortou, trocou ou pausou.", !stopped.length ? <Empty compact title="Nenhum bloqueio neste período" /> : (
           <ul className="-mx-2 flex flex-col divide-y divide-border">{stopped.slice(0, 4).map((e) => <li key={`${e.tv} ${e.started_ms}`}><VideoCell e={e} note={`${dayName(dayOf(e.started_ms), today)}, ${hourOf(e.started_ms)}`} onClick={() => open(e)} /></li>)}</ul>
         ))}
       </Grid>
@@ -133,7 +133,7 @@ function Categories({ shell, of }: { shell: Shell; of: { id: string; ms: number 
   const top = of.length > 5 ? of.slice(0, 4) : of;
   const whole = of.reduce((sum, c) => sum + c.ms, 0);
   const rest = whole - top.reduce((sum, c) => sum + c.ms, 0);
-  return <DonutChart variant="plain" size={168} emptyLabel={NOTHING} totalLabel={spell(whole, true)} totalCaption="no período" slices={[...top, ...(rest > 0 ? [{ id: "Outras", ms: rest }] : [])].map((c) => ({ id: c.id, label: c.id, value: c.ms, formattedValue: spell(c.ms) }))} />;
+  return <DonutChart variant="plain" size={168} emptyLabel={NOTHING} totalLabel={spell(whole, true)} totalCaption="no período" slices={[...top, ...(rest > 0 ? [{ id: "Outras", ms: rest }] : [])].map((c) => ({ id: c.id, label: c.id, value: c.ms, formattedValue: spellShort(c.ms) }))} />;
 }
 
 function MetricPicker({ shell, open, close }: { shell: Shell; open: boolean; close: () => void }) {

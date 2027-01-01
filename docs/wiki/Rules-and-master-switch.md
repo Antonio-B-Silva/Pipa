@@ -16,6 +16,8 @@
 3. **Channel on this TV.** The choice made on the TV's page.
 4. **Channel in general.** The choice made in **Regras** (Rules).
 
-In **Só gravar**, no rule is applied.
+A [goal that pauses the TV](Parental-controls.md#goals-that-pause-the-tv) comes before the rules of the video and the channel.
+
+In **Só gravar**, no rule or goal is applied.
 
 Changes take up to 10 seconds. The video starts and only then is paused or swapped.

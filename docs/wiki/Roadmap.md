@@ -8,12 +8,12 @@ What is done is in the [changelog](../../CHANGELOG.md). To suggest something, op
 - Blocking, swapping, previous and next from the dashboard.
 - Master switch and blocking a single video.
 - Turning the TV off in the middle of a video and checking that the time stops counting.
+- Goals that pause the TV, in the regular and in the kids profile.
 - Opening with Windows after a restart.
 - Linking a TV of another brand by code.
 
 ## Next
 
-- Goals that act on the TV, each with its own switch: stopping at the limit, breaks, bedtime, and fun only after something educational.
 - Alerts for sensitive words, with a suggested list in Portuguese that can be turned on and edited.
 - Reports in PDF and CSV, per TV and period, with the goals.
 - Digital signature, for the program and its updates.

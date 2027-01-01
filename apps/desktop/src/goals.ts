@@ -1,7 +1,8 @@
-/** What was agreed at home, measured over the history. Nothing here blocks anything. The
-    screen and the notices from Windows use the same sums. */
+/** What was agreed at home, measured over the history, and what the goals that act stop
+    now. The screen and `goals.cjs` use the same sums. */
 import { repeated, sessions, timesOf } from "./habits.ts";
 import { dateOf, dayOf, type Entry, spell } from "./stats.ts";
+import type { Beat } from "./tv.ts";
 
 const MINUTE = 6e4;
 const DAY = 864e5;
@@ -22,20 +23,20 @@ const USEFUL = new Set([27, 28]);
 /** `amount` is in minutes, but for `night`, the minute of the day to go to bed; `useful`, a
     percentage; and `again`, times. `prefs.cjs` knows the same names. */
 export type Kind = "day" | "week" | "shorts" | "night" | "pause" | "useful" | "again";
-/** An empty `tv` or `profile` is all of them together. */
-export interface Goal { id: string; kind: Kind; amount: number; tv: string; profile: "" | "kids" | "normal" }
+/** An empty `tv` or `profile` is all of them together. One that `acts` pauses the TV. */
+export interface Goal { id: string; kind: Kind; amount: number; tv: string; profile: "" | "kids" | "normal"; acts?: boolean }
 /** `open` is a goal to reach that was not reached yet; the others are limits, but `met`. */
 export type State = "ok" | "near" | "over" | "open" | "met";
 export interface Progress { /** Time, a share or times, as the goal. */ value: number; /** From 0 to 1. */ part: number; state: State; /** Time still to go to a share. */ missing: number; /** What is worth a notice, and the period or session it is about. */ alarm: { key: number; state: "near" | "over" | "met" } | null }
 
-export const KINDS: Record<Kind, { name: string; about: string; first: number; amounts: number[] }> = {
-  day: { name: "Limite por dia", about: "Tempo total de tela em um dia.", first: 60, amounts: [15, 30, 45, 60, 90, 120, 150, 180, 240] },
-  week: { name: "Limite por semana", about: "Um banco de horas, de segunda a domingo, para dividir entre os dias.", first: 420, amounts: [60, 120, 180, 240, 300, 360, 420, 480, 600, 720, 840, 1020, 1260] },
-  shorts: { name: "Teto de Shorts", about: "Tempo de vídeos curtos por dia, dentro do total.", first: 15, amounts: [5, 10, 15, 20, 30, 45, 60] },
-  night: { name: "Desligar antes de dormir", about: "Nada de tela na hora antes de dormir.", first: 21 * 60, amounts: Array.from({ length: 11 }, (_, i) => 18.5 * 60 + i * 30) },
-  pause: { name: "Pausas", about: `Uma pausa de ${REST} minutos depois de um tempo seguido.`, first: 30, amounts: [15, 20, 30, 45, 60, 90] },
-  useful: { name: "Conteúdo educativo", about: "A parte da semana em vídeos educativos.", first: 30, amounts: [10, 20, 30, 40, 50, 60, 70, 80] },
-  again: { name: "Sem repetição", about: "Quantas vezes o mesmo vídeo passa em um dia.", first: 3, amounts: [1, 2, 3, 4, 5] },
+export const KINDS: Record<Kind, { name: string; about: string; /** What it does when it acts. */ act: string; first: number; amounts: number[] }> = {
+  day: { name: "Limite por dia", about: "Tempo total de tela em um dia.", act: "Ao chegar no limite, o Pipa pausa a TV até o dia acabar.", first: 60, amounts: [15, 30, 45, 60, 90, 120, 150, 180, 240] },
+  week: { name: "Limite por semana", about: "Um banco de horas, de segunda a domingo, para dividir entre os dias.", act: "Ao chegar no limite, o Pipa pausa a TV até o domingo acabar.", first: 420, amounts: [60, 120, 180, 240, 300, 360, 420, 480, 600, 720, 840, 1020, 1260] },
+  shorts: { name: "Teto de Shorts", about: "Tempo de vídeos curtos por dia, dentro do total.", act: "Ao chegar no limite, o Pipa pausa cada Short. Os vídeos longos continuam.", first: 15, amounts: [5, 10, 15, 20, 30, 45, 60] },
+  night: { name: "Desligar antes de dormir", about: "Nada de tela na hora antes de dormir.", act: "Uma hora antes de dormir, o Pipa pausa a TV até as 6h.", first: 21 * 60, amounts: Array.from({ length: 11 }, (_, i) => 18.5 * 60 + i * 30) },
+  pause: { name: "Pausas", about: `Uma pausa de ${REST} minutos depois de um tempo seguido.`, act: `Ao chegar no tempo, o Pipa pausa a TV por ${REST} minutos.`, first: 30, amounts: [15, 20, 30, 45, 60, 90] },
+  useful: { name: "Conteúdo educativo", about: "A parte da semana em vídeos educativos.", act: "Enquanto faltar conteúdo educativo, o Pipa pausa os outros vídeos.", first: 30, amounts: [10, 20, 30, 40, 50, 60, 70, 80] },
+  again: { name: "Sem repetição", about: "Quantas vezes o mesmo vídeo passa em um dia.", act: "Passou disso, o Pipa pausa o vídeo repetido. Os outros continuam.", first: 3, amounts: [1, 2, 3, 4, 5] },
 };
 
 const timeOfDay = (minute: number) => `${Math.floor(minute / 60) % 24}h${minute % 60 ? String(minute % 60).padStart(2, "0") : ""}`;
@@ -46,7 +47,7 @@ export const amountOf = (kind: Kind, amount: number) =>
 
 export const scopeOf = (g: Goal) => `${{ "": "Todos os perfis", kids: "Perfil infantil", normal: "Perfil normal" }[g.profile]}, ${g.tv ? `TV ${g.tv}` : "todas as TVs"}`;
 const fits = (g: Goal, e: Entry) => (!g.tv || e.tv === g.tv) && (!g.profile || e.profile === g.profile);
-export const isUseful = (e: Entry, channels: string[]) => USEFUL.has(e.category ?? 0) || channels.includes(e.channel_id);
+export const isUseful = (e: Pick<Entry, "category" | "channel_id">, channels: string[]) => USEFUL.has(e.category ?? 0) || channels.includes(e.channel_id);
 
 /** The time watched between two moments. */
 const during = (all: Entry[], from: number, to: number) =>
@@ -145,7 +146,83 @@ export function notice(g: Goal, p: Progress) {
     again: `Um vídeo já passou ${times(p.value)} hoje`,
     useful: "Meta educativa da semana cumprida",
   }[g.kind];
-  return { title, content: `${scopeOf(g)}. ${p.alarm?.state === "met" ? standing(g, p) : "O Pipa só avisa: a TV continua"}.` };
+  return { title, content: `${scopeOf(g)}. ${p.alarm?.state === "met" ? standing(g, p) : g.acts ? "Esta meta pausa a TV" : "O Pipa só avisa: a TV continua"}.` };
+}
+
+/** What the engine must stop: on one TV or all, on one profile or any, one video or all. */
+export interface Hold { goal: string; tv: string; profile: string; video_id: string }
+/** How long a TV goes on without a rest, and until when the rest it owes lasts. */
+export interface Run { ms: number; at: number; on: boolean; played: number; until: number }
+/** News of a TV come every 10 seconds or so; after a longer silence, nobody knows. */
+const SILENCE_MS = 30e3;
+
+const profileOf = (b: Beat) => (b.for_kids ? "kids" : "normal");
+
+/** The next moment of a run. Attempts to go on during the rest do not make it longer. */
+export function nextRun(g: Goal, b: Beat, old: Run, now: number): Run {
+  const rest = REST * MINUTE;
+  if (old.until > now && old.until - now <= rest) return old;
+  const on = b.playing && (!g.profile || g.profile === profileOf(b));
+  const ms = old.until || now - old.played >= rest ? 0 : old.ms + (on && old.on ? Math.min(Math.max(0, now - old.at), SILENCE_MS) : 0);
+  return { ms, at: now, on, played: on || old.until ? now : old.played, until: ms >= g.amount * MINUTE ? now + rest : 0 };
+}
+
+/** Without any way to tell what is educational, a share could never be reached. */
+export const canTell = (all: Entry[], channels: string[]) => channels.length > 0 || all.some((e) => e.category !== null);
+
+/** What the goals stop now. `runs` keeps the time without a rest from one call to the next. */
+export function holds(goals: Goal[], all: Entry[], now: number, channels: string[], beats: Beat[], runs: Map<string, Run>): Hold[] {
+  const out: Hold[] = [];
+  for (const g of goals) {
+    const stop = (tv = g.tv, video_id = "") => out.push({ goal: g.id, tv, profile: g.profile, video_id });
+    const near = beats.filter((b) => !g.tv || b.tv === g.tv);
+    const showing = near.filter((b) => b.video_id && (!g.profile || g.profile === profileOf(b)));
+    const seen = (b: Beat) => all.findLast((e) => e.video_id === b.video_id);
+    switch (g.kind) {
+      case "day": case "week":
+        if (measure(g, all, now, channels).state === "over") stop();
+        break;
+      case "night": {
+        const d = new Date(now), minute = d.getHours() * 60 + d.getMinutes();
+        if (minute >= g.amount - BEFORE_BED || minute < MORNING) stop();
+        break;
+      }
+      case "pause":
+        for (const b of near) {
+          const key = `${g.id} ${g.amount} ${b.tv}`;
+          const going = () => sessions(all.filter((e) => fits(g, e) && e.tv === b.tv), REST * MINUTE).find((s) => now - s.ended_ms < REST * MINUTE);
+          const run = nextRun(g, b, runs.get(key) ?? { ms: going()?.ms ?? 0, at: now, on: false, played: now, until: 0 }, now);
+          runs.set(key, run);
+          if (run.until) stop(b.tv);
+        }
+        break;
+      case "shorts":
+        if (measure(g, all, now, channels).state === "over") for (const b of showing) if (seen(b)?.short) stop(b.tv, b.video_id);
+        break;
+      case "again":
+        for (const b of showing) {
+          const today = all.filter((e) => fits(g, e) && e.video_id === b.video_id && dayOf(e.started_ms) === dayOf(now));
+          if ((repeated(today, 1)[0]?.times ?? 0) > g.amount) stop(b.tv, b.video_id);
+        }
+        break;
+      case "useful": {
+        if (!canTell(all, channels) || measure(g, all, now, channels).state === "met") break;
+        // With a key, the category comes a moment after the video.
+        const late = all.some((e) => e.category !== null);
+        for (const b of showing) {
+          const category = seen(b)?.category ?? null;
+          if (b.channel_id && !isUseful({ category, channel_id: b.channel_id }, channels) && !(late && category === null)) stop(b.tv, b.video_id);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** A goal let go for the day stays so until the morning. */
+export function morningAfter(now: number) {
+  const start = +dateOf(dayOf(now)) + MORNING * MINUTE;
+  return now < start ? start : +dateOf(dayOf(now) + 1) + MORNING * MINUTE;
 }
 
 export interface Stage { id: string; label: string; ms: number }

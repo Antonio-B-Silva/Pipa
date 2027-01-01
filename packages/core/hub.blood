@@ -4,7 +4,7 @@ namespace core.hub
 
 pub struct Tv { name: str, mode: core.rules.Mode }
 
-pub struct Hub { tvs: Vec<Tv>, choices: Vec<core.store.Choice>, history: Vec<core.store.Entry>, videos: Vec<core.store.Banned> = [], master: Option<core.rules.Mode> = .None }
+pub struct Hub { tvs: Vec<Tv>, choices: Vec<core.store.Choice>, history: Vec<core.store.Entry>, videos: Vec<core.store.Banned> = [], master: Option<core.rules.Mode> = .None, holds: Vec<core.store.Hold> = [] }
 
 /// What to do about a video, and the note its history entry gets.
 @derive(Eq, Show)
@@ -21,7 +21,7 @@ pub fn open() -> Hub needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed
         }
         tvs.push(Tv { name: screen.name.clone(), mode })
     }
-    Hub { tvs, choices: s.choices.clone(), history: core.store.load_recent()?, videos: s.videos.clone(), master: read_mode(s.master) }
+    Hub { tvs, choices: s.choices.clone(), history: core.store.load_recent()?, videos: s.videos.clone(), master: read_mode(s.master), holds: core.store.load_holds()? }
 }
 
 pub fn read_mode(s: str) -> Option<core.rules.Mode> {
@@ -146,6 +146,17 @@ pub fn judge(h: Hub, tv: str, video_id: str, channel_id: str) -> Act {
         .Skip => Act { command: .Some(instead(h, all, tv)), note: "blocked" },
         .SkipAndReview => Act { command: .Some(instead(h, all, tv)), note: "waiting" },
     }
+}
+
+/// Whether a goal stops this video now. A TV that only records is never touched, and one
+/// where nothing plays has no need.
+pub fn held(h: Hub, tv: str, profile: str, video_id: str) -> bool {
+    let mode = mode_of(h, tv)
+    if mode == .RecordOnly || mode == .Stop { return false }
+    for x in h.holds {
+        if (x.tv.is_empty() || x.tv == tv) && (x.profile.is_empty() || x.profile == profile) && (x.video_id.is_empty() || x.video_id == video_id) { return true }
+    }
+    false
 }
 
 /// What plays in place of a blocked video: of the videos from approved

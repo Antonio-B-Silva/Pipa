@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byChannel, byDay, byHour, clock, cut, dayOf, distinct, merge, only, spell, total, type Entry } from "./stats.ts";
+import { byChannel, byDay, byHour, clock, cut, dayOf, distinct, merge, only, spell, spellShort, total, type Entry } from "./stats.ts";
 
 const at = (d: number, h: number, m = 0) => +new Date(2026, 11, d, h, m);
 const seen = (started_ms: number, min: number, more: Partial<Entry> = {}): Entry =>
@@ -32,6 +32,7 @@ test("filters, channels and cuts", () => {
 test("time in words", () => {
   assert.deepEqual([0, 3e4, 38 * 6e4, 65 * 6e4, 12e6].map((m) => spell(m)), ["0 min", "menos de 1 min", "38 min", "1 h 5 min", "3 h 20 min"]);
   assert.deepEqual([65 * 6e4, 72e5].map((m) => spell(m, true)), ["1h05", "2h"]);
+  assert.deepEqual([0, 3e4, 65 * 6e4].map(spellShort), ["0 min", "<1 min", "1 h 5 min"]);
   assert.deepEqual([65e3, 3661e3].map(clock), ["1:05", "1:01:01"]);
 });
 
