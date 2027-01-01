@@ -72,7 +72,7 @@ test("each stage of the funnel is a part of the one before", () => {
 });
 
 const on = (video_id: string, more: Partial<Beat> = {}): Beat =>
-  ({ tv: "Quarto", for_kids: true, remote: true, video_id, title: "t", channel: "Canal", channel_id: "c", playing: true, state: "playing", position_ms: 0, duration_ms: 0, place_ms: 0, note: "", ...more });
+  ({ tv: "Quarto", for_kids: true, remote: true, video_id, title: "t", channel: "Canal", channel_id: "c", playing: true, state: "playing", position_ms: 0, duration_ms: 0, place_ms: 0, note: "", trouble: "", ...more });
 const held = (g: Goal, all: Entry[], now: number, beats: Beat[], useful: string[] = []) => holds([g], all, now, useful, beats, new Map()).map((h) => [h.tv, h.profile, h.video_id].join("|"));
 
 test("a limit holds its whole scope, on or off, and a night until the morning", () => {

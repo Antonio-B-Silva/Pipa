@@ -1,7 +1,7 @@
 {
   "name": "@pipa/motion",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.9.1",
   "license": "MIT",
   "description": "Rabiola's scenes: played live by the app and filmed for the docs",
   "type": "module",

@@ -19,7 +19,7 @@ The screen never talks to YouTube or gives orders to the TV. It talks to `Engine
 | Code | The person, typing it | The engine trades the code for the screen's permission |
 | Network | `finder.cjs` looks for Samsung TVs in the private networks of the computer, then reads the screen id that YouTube announces through DIAL | The engine asks YouTube for the screen's permission |
 
-The remote's permission is separate: a WebSocket to the TV, whose certificate is remembered in the first contact and checked in the next ones.
+The remote's permission is separate: a WebSocket to the TV, whose certificate is remembered in the first contact and checked in the next ones. Samsung TVs may share that certificate, so it does not tell one from another. When a TV comes on, or does not obey, `remotes.cjs` compares the id of its YouTube screen with the linked one and, if it is not there, looks for it in the network.
 
 ## From the TV to the screen
 

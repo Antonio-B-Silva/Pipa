@@ -67,3 +67,11 @@ test "what the goals stop is kept whole, and replaced whole" {
         assert load_holds()?.is_empty()
     }
 }
+
+test "a TV at another address keeps what it allowed" {
+    provide { std.sys.MemFs } {
+        save_remote(Remote { tv: "Quarto", ip: "10.0.0.2", token: "1", pin: "AB" })?
+        assert move_remote("Quarto", "10.0.0.9")? && !move_remote("Sala", "10.0.0.9")?
+        assert load_remotes()? == [Remote { tv: "Quarto", ip: "10.0.0.9", token: "1", pin: "AB" }]
+    }
+}

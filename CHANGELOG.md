@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.9.1 (not published yet)
+
+- When the router gives a TV another address, Pipa finds it by itself. Before, pausing in the kids profile stopped working until someone authorized the TV again.
+- When the TV does not obey in the kids profile, Pipa now says so, through Windows and on the TV's page. Before, it failed in silence.
+
 ## 0.9.0 (2026-12-31)
 
 - Reports, a new tab of the parental controls. Pick the TV, the profile and the period: today, this week or month, the last ones, 7, 30 or 90 days, or the whole history.

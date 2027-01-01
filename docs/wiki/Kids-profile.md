@@ -17,4 +17,4 @@ If you linked by searching the network, it was already asked. Otherwise:
 | Swap for another video | Yes | No: the video is paused |
 | Previous and next | Yes | No |
 
-If the TV's address changes, authorize again or reserve the address in the router.
+If the router gives the TV another address, Pipa looks for it when YouTube opens on it, in about ten seconds. If the TV still does not obey, Pipa tells you through Windows and on the TV's page, where you can authorize it again.

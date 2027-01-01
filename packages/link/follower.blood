@@ -72,6 +72,7 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
             let sent = if w.for_kids {
                 if control is .Some(r) {
                     let answer = link.remote.press(r, "KEY_PAUSE")
+                    w.trouble = link.remote.word(answer)
                     if answer is .Changed { say("The TV changed its certificate: allow the remote again.\n") }
                     answer is .Done(_)
                 } else { false }
@@ -85,6 +86,8 @@ pub fn follow(name: str, by: str, stop: std.tasks.CancelToken, desk: std.sync.Mu
             told = w.for_kids
             say(if told { if w.has_remote { "YouTube for kids: blocking and swapping pause the video with the TV's remote.\n" } else { "YouTube for kids: to block, first allow the remote: remote ${name} TV-IP\n" } } else { "The TV is back to regular YouTube.\n" })
         }
+        // The next time it is on, whoever looks is told again.
+        if !w.present { w.trouble = "" }
         if !w.present && control is .Some(r) {
             // Off and only closed look the same to YouTube; the TV itself tells.
             if checked_ms == 0 || now_ms() > checked_ms + 30000 || now_ms() < checked_ms { w.asleep = !link.remote.awake(r); checked_ms = now_ms() }

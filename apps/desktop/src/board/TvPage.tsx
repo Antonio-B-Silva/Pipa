@@ -27,6 +27,11 @@ export function TvPage({ p, tv }: PageProps & { tv: string }) {
           A chave geral está ligada em “{MODE[master].name}” e vale por cima do filtro desta TV.
         </Notice>
       )}
+      {beat?.trouble && (
+        <Notice action={<Button size="sm" variant="outline" onClick={() => go("tvs", allowSub(tv))}>Autorizar de novo</Button>}>
+          A TV não obedeceu ao controle do Pipa. No perfil infantil, os bloqueios não estão valendo.
+        </Notice>
+      )}
       <TabPages value={tab} onChange={setTab} tabs={[
         { id: "filter", name: "Filtro", body: (
           <Rows>
@@ -46,7 +51,7 @@ export function TvPage({ p, tv }: PageProps & { tv: string }) {
           <Rows>
             <Setting name="Estado" about={TV[state].text || beat?.title}><Value>{TV[state].label}</Value></Setting>
             <Setting name="Perfil do YouTube"><Value>{!beat || ["off", "away"].includes(state) ? "Não informado" : beat.for_kids ? "Infantil" : "Normal"}</Value></Setting>
-            <Setting name="Controle da TV" about="Necessário para pausar no perfil infantil.">{!beat || beat.remote ? <Value>{beat ? "Autorizado" : "Não informado"}</Value> : <Button size="sm" variant="outline" onClick={() => go("tvs", allowSub(tv))}>Autorizar</Button>}</Setting>
+            <Setting name="Controle da TV" about="Necessário para pausar no perfil infantil.">{!beat || (beat.remote && !beat.trouble) ? <Value>{beat ? "Autorizado" : "Não informado"}</Value> : <Button size="sm" variant="outline" onClick={() => go("tvs", allowSub(tv))}>{beat.remote ? "Autorizar de novo" : "Autorizar"}</Button>}</Setting>
             <Setting name="Assistido em 7 dias"><Value>{spell(total(between(seen, today - 6, today)))}</Value></Setting>
             <Setting name="Desvincular" about="O histórico e as regras ficam guardados."><Unlink tv={tv} /></Setting>
           </Rows>

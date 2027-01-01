@@ -5,7 +5,7 @@ import { type Beat, type Known, mainTv, stateOf } from "./tv.ts";
 
 const none: Settings = { modes: [], choices: [], videos: [], master: "" };
 const beat = (tv: string, state: string, video_id = ""): Beat =>
-  ({ tv, state, video_id, for_kids: false, remote: false, title: "", channel: "", channel_id: "c", playing: state === "playing", position_ms: 0, duration_ms: 0, place_ms: 0, note: "" });
+  ({ tv, state, video_id, for_kids: false, remote: false, title: "", channel: "", channel_id: "c", playing: state === "playing", position_ms: 0, duration_ms: 0, place_ms: 0, note: "", trouble: "" });
 const news = (beats: Beat[], settings = none): Known => ({ tvs: ["Quarto", "Sala"], beats, settings });
 const fine = { online: true, down: "" as const, warm: false };
 

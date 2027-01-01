@@ -42,6 +42,11 @@ pub fn awake(r: core.store.Remote) -> bool needs { std.sys.Process } {
 /// 28 is curl giving up on the wait.
 fn answers(code: u64, said: str) -> bool { code != 28 && !said.contains("\"PowerState\":\"standby\"") }
 
+/// How it went, in one word; empty when the TV obeyed.
+pub fn word(a: Answer) -> str {
+    match a { .Done(_) => "", .Denied => "denied", .Silent => "silent", .Changed => "changed", .Broken => "unreachable" }
+}
+
 fn read(r: core.store.Remote, said: str) -> Answer {
     let line = said.trim()
     if line == "denied" { return .Denied }

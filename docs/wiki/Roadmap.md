@@ -26,5 +26,4 @@ What is done is in the [changelog](../../CHANGELOG.md). To suggest something, op
 
 - In the kids profile the TV only accepts play and pause, through its remote.
 - Some videos arrive without the channel's name. "Filter" lets them through, but the video itself can be blocked.
-- The TV's address may change when the router restarts.
 - The TV tells whether the profile is kids or regular, not whose it is.

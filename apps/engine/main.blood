@@ -35,7 +35,7 @@ pub struct Linked { kind: str = "linked", what: str, tv: str, how: str }
 
 /// `act` is `play`, `pause`, `next`, `video`, `block`, `allow`, `swap`, `forget`, `ban`, `unban`,
 /// `mode`, `master`, whose empty mode gives each TV its own back, `pair`, `screen`,
-/// `remote`, `unlink`, `erase`, which forgets the viewings from before `before_ms`, or
+/// `remote`, `unlink`, `move`, which gives the remote of a TV its new address, `erase`, which forgets the viewings from before `before_ms`, or
 /// `hold`, with all that the goals stop from now on.
 @derive(std.Json, Eq, Show)
 pub struct Ask { act: str, tv: str = "", for_kids: bool = false, video_id: str = "", title: str = "", channel: str = "", channel_id: str = "", mode: str = "", code: str = "", screen_id: str = "", ip: str = "", before_ms: u64 = 0, holds: Vec<core.store.Hold> = [] }
@@ -161,6 +161,7 @@ fn is_link(a: Ask) -> bool { a.tv.len() > 0 && (a.act == "pair" || a.act == "scr
 
 fn save(a: Ask) -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound } {
     if a.act == "unlink" { core.store.remove_tv(a.tv)?; return true }
+    if a.act == "move" { return core.store.move_remote(a.tv, a.ip)? }
     if a.act == "hold" { core.store.save_holds(a.holds)?; return true }
     if a.act == "erase" { core.store.forget_before(a.before_ms)?; return true }
     let h = core.hub.open()?

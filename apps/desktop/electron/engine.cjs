@@ -78,6 +78,9 @@ class Engine extends EventEmitter {
     return true;
   }
 
+  /** The address of a TV changed. */
+  move(tv, ip) { if (this.child) this.write({ act: "move", tv, ip }); }
+
   write(order) { this.child.stdin.write(JSON.stringify(order) + "\n"); }
 
   // Closing its input asks it to stop; only insist if it stays.

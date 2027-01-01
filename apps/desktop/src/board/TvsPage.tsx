@@ -44,7 +44,7 @@ function TvCard({ p, tv }: { p: Pipa; tv: string }) {
       footer={<><span className="text-xs text-muted-foreground"><strong className="text-foreground">{p.settings.master ? "Chave geral: " : ""}{MODE[mode].name}.</strong> {MODE[mode].means}</span><Button variant="outline" size="sm" onClick={() => go("tvs", tv)}>Configurar</Button></>}
     >
       <BarListChart variant="plain" title={`Por perfil: ${spell(total(week))} em 7 dias`} loading={!p.past} items={by} formatValue={(ms) => spell(ms)} emptyLabel="Nada nos últimos 7 dias" />
-      {beat?.for_kids && <p className="text-xs text-muted-foreground">{beat.remote ? "No perfil infantil a TV só aceita pausar. Trocar por outro vídeo só funciona no YouTube normal." : "No perfil infantil, falta autorizar o controle da TV. Até lá o Pipa só grava."}</p>}
+      {beat?.for_kids && <p className="text-xs text-muted-foreground">{beat.trouble ? "A TV não obedeceu ao controle do Pipa. Abra Configurar para autorizar de novo." : beat.remote ? "No perfil infantil a TV só aceita pausar. Trocar por outro vídeo só funciona no YouTube normal." : "No perfil infantil, falta autorizar o controle da TV. Até lá o Pipa só grava."}</p>}
     </Section>
   );
 }

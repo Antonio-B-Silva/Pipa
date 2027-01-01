@@ -12,7 +12,7 @@ The history is about whoever watches the TV, children included. Tell the people 
 
 | With whom | When | What goes |
 | --- | --- | --- |
-| Your TVs, inside your network | When you search for TVs, link one or control it | The search asks every address of your home network whether it is a Samsung TV. The TV receives the name Pipa and the commands |
+| Your TVs, inside your network | When you search for TVs, link one or control it, and when a TV with the remote authorized is not where it was | The search asks every address of your home network whether it is a Samsung TV. The TV receives the name Pipa and the commands |
 | YouTube (`www.youtube.com`, `i.ytimg.com`) | While a TV is linked, and to test the connection | The TV's link, the commands, and requests for the title and thumbnail of the videos, and for whether each one is a Short. Like any site, YouTube sees your internet address. [Google's privacy policy](https://policies.google.com/privacy) applies |
 | Google (`www.googleapis.com`) | Only if you turn on parental controls and add a YouTube key | Your key and the ids of the videos in the history, to get their category and length. Google can tie them to the account that made the key |
 | GitHub (`api.github.com`, `github.com`) | Only if you turn on automatic updates | A request for the latest version and its download. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies |

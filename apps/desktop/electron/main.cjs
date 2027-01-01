@@ -14,6 +14,7 @@ const { picture } = require("./thumbnails.cjs");
 const { Engine } = require("./engine.cjs");
 const { History, since } = require("./history.cjs");
 const { Prefs } = require("./prefs.cjs");
+const { Remotes } = require("./remotes.cjs");
 const { Reports } = require("./reports.cjs");
 const { ask, Shorts } = require("./shorts.cjs");
 const { Updates } = require("./updates.cjs");
@@ -59,7 +60,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: 
 if (!app.requestSingleInstanceLock() || process.argv.includes(LEAVE)) app.quit();
 else app.whenReady().then(start);
 
-let win, board, tray, engine, history, shorts, categories, goals, alerts, reports, prefs, grabbed, versions;
+let win, board, tray, engine, history, shorts, categories, goals, alerts, reports, remotes, prefs, grabbed, versions;
 let size = { width: 344, height: 420 };
 let at = null;
 let closedAt = 0;
@@ -107,11 +108,15 @@ function start() {
   // Before the engine, which only keeps the latest viewings.
   history = new History(DATA);
   engine = new Engine(PARTS.engine, HOME, PARTS.remote);
+  remotes = new Remotes({
+    data: DATA, scan: neighbors, screenOf, move: (tv, ip) => engine.move(tv, ip),
+    tell: (tv) => say("warning", `O Pipa não conseguiu pausar a TV ${tv}`, "No perfil infantil, os bloqueios não estão valendo. Abra o Pipa para autorizar o controle da TV de novo.", { page: "tvs", sub: tv }),
+  });
   let warned = false;
   engine.on("line", (line) => {
     if (line.kind === "recent" || line.kind === "viewing") return keep(line.entries ?? [line.entry]);
     send("line", line);
-    if (line.kind === "news") { warned = false; goals.act(line.beats); }
+    if (line.kind === "news") { warned = false; goals.act(line.beats); remotes.watch(line.beats); }
     if (line.kind === "down") goals.fresh();
     if (!line.stuck || warned) return;
     warned = true;
@@ -395,7 +400,8 @@ on("drawn", reveal);
 on("ask", (order) => { if (!engine.ask(order)) send("line", { kind: "trouble", what: "unsaved", tv: "" }); });
 // One scan at a time, whoever asks.
 let scanning = null;
-answer("scan", () => (scanning ??= scan().finally(() => { scanning = null; })));
+const neighbors = () => (scanning ??= scan().finally(() => { scanning = null; }));
+answer("scan", neighbors);
 // True when YouTube is open there: the engine then says how linking went.
 answer("join", async ({ tv, ip }) => {
   const screen_id = await screenOf(ip);

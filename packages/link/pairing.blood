@@ -31,11 +31,9 @@ fn keep(tv: lounge.Screen) -> str needs { std.sys.Fs } {
 
 /// Asks, on the TV's own screen, to let Pipa press its remote.
 pub fn by_remote(name: str, ip: str) -> str needs { std.sys.Fs, std.sys.Process } {
-    match link.remote.press(core.store.Remote { tv: name.clone(), ip: ip.clone(), token: "", pin: "" }, "") {
+    let answer = link.remote.press(core.store.Remote { tv: name.clone(), ip: ip.clone(), token: "", pin: "" }, "")
+    match answer {
         .Done(r) => try { core.store.save_remote(r)?; "ok" } catch { _ => "unsaved" },
-        .Denied => "denied",
-        .Silent => "silent",
-        .Changed => "changed",
-        .Broken => "unreachable",
+        _ => link.remote.word(answer),
     }
 }

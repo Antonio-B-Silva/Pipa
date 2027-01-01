@@ -1,7 +1,7 @@
 {
   "name": "@pipa/brand",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.9.1",
   "license": "MIT",
   "description": "Rabiola, the logo and the icon",
   "type": "module"

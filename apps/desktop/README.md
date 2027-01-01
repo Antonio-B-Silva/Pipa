@@ -11,6 +11,7 @@ Electron and React, only for the screen. `Engine.exe`, in Blood (`apps/engine`),
 | `electron/reports.cjs` | Saves the reports: writes the spreadsheets and prints the PDF from a hidden window |
 | `electron/alerts.cjs` | Tells through Windows about sensitive words and abrupt changes, with the sums of `src/alerts.ts` |
 | `electron/finder.cjs` | Finds the TVs on the home network |
+| `electron/remotes.cjs` | Finds a TV whose address changed, and tells when one does not obey |
 | `electron/updates.cjs`, `electron/swap.ps1` | New versions, for those who asked |
 | `electron/prefs.cjs`, `place.cjs`, `thumbnails.cjs` | Preferences, card position and thumbnails |
 | `src/state.ts` | What both windows know, answering a tap at once |

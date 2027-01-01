@@ -134,13 +134,14 @@ pub fn save_holds(all: Vec<Hold>) needs { std.sys.Fs } fails { std.sys.IoError }
 
 /// What the program that follows a TV last heard from YouTube, and what is on.
 /// `by` tells the followers apart. `video_id` is empty when nothing is on;
-/// the video was at `position_ms` when the clock said `place_ms`. `state` is
+/// the video was at `position_ms` when the clock said `place_ms`. `trouble` is empty, or
+/// why the last press of the remote failed, in the words of `link.remote`. `state` is
 /// `off`, `away` (YouTube is not open), `idle`, `loading`, `ad`, `playing` or `paused`.
 @derive(std.Json, Eq, Show)
 pub struct Beat {
     tv: str, at_ms: u64, for_kids: bool = false, remote: bool = false, by: str = ""
     video_id: str = "", title: str = "", channel: str = "", channel_id: str = "", note: str = ""
-    playing: bool = false, state: str = "", position_ms: u64 = 0, duration_ms: u64 = 0, place_ms: u64 = 0
+    playing: bool = false, state: str = "", position_ms: u64 = 0, duration_ms: u64 = 0, place_ms: u64 = 0, trouble: str = ""
 }
 
 /// A follower speaks every ten seconds or so; silent longer than this, it stopped.
@@ -180,4 +181,12 @@ pub fn save_remote(r: Remote) needs { std.sys.Fs } fails { std.sys.IoError, std.
     for old in load_remotes()? { if old.tv != r.tv { all.push(old.clone()) } }
     all.push(r.clone())
     write(REMOTES, std.json.encode(all))?
+}
+
+/// The router gave the TV another address. What the TV allowed stays; false without it.
+pub fn move_remote(tv: str, ip: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    for r in load_remotes()? {
+        if r.tv == tv { save_remote(Remote { ip: ip.clone(), ..r.clone() })?; return true }
+    }
+    false
 }

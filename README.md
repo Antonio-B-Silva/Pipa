@@ -178,7 +178,8 @@ The same checks run on every change. A `v*` tag on `main` tests, builds and publ
 | Blocking, swapping and master switch in the dashboard | Tested with simulated data; a real TV is still missing |
 | Goals, their notices and the pause on the TV | Tested with a simulated TV; a real one is still missing |
 | Alerts and their notices | Tested with simulated data; a real TV is still missing |
-| Reports in PDF and CSV | Tested with simulated data |
+| Reports in PDF and CSV | Tested on a real computer, opened in a spreadsheet |
+| Finding a TV whose address changed | The search was tested on a Samsung TV; the whole path, with simulated data |
 | Swapping a video in the kids profile | Not possible: the TV only accepts play and pause |
 
 Pipa pauses or swaps after the video starts, so the first seconds may play. It is a helping hand and does not replace an adult being there. See the [roadmap](docs/wiki/Roadmap.md).
