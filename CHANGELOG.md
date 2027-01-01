@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## 0.8.0 (not published yet)
+## 0.8.0 (2026-12-31)
 
 - Alerts, a new tab of the parental controls, off until you turn them on. They tell and block nothing.
 - Sensitive words in the title or in the name of the channel. Pipa suggests 73, in six topics, and each can be removed. You can also add your own.
