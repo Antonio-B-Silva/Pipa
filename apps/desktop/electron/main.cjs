@@ -7,6 +7,7 @@ const { pathToFileURL } = require("node:url");
 const { Categories } = require("./categories.cjs");
 const { clearAll, clearCache } = require("./cleanup.cjs");
 const { scan, screenOf } = require("./finder.cjs");
+const { Alerts } = require("./alerts.cjs");
 const { Goals } = require("./goals.cjs");
 const { EDGE, clamp, corner } = require("./place.cjs");
 const { picture } = require("./thumbnails.cjs");
@@ -55,7 +56,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: 
 if (!app.requestSingleInstanceLock() || process.argv.includes(LEAVE)) app.quit();
 else app.whenReady().then(start);
 
-let win, board, tray, engine, history, shorts, categories, goals, prefs, grabbed, versions;
+let win, board, tray, engine, history, shorts, categories, goals, alerts, prefs, grabbed, versions;
 let size = { width: 344, height: 420 };
 let at = null;
 let closedAt = 0;
@@ -119,6 +120,7 @@ function start() {
   categories.on("change", shell);
   // The same sums as the screen, built by vite.
   goals = new Goals({ history, prefs, sums: require("../dist/main/goals.js"), tell: (n) => say("info", n.title, n.content, { page: "parental", sub: "goals" }), stop: (holds) => engine.hold(holds), changed: shell });
+  alerts = new Alerts({ history, prefs, sums: require("../dist/main/alerts.js"), tell: (n) => say("info", n.title, n.content, { page: "parental", sub: "alerts" }) });
   tidy();
   setInterval(tidy, TIDY_MS);
   if (history.damaged) say("warning", "O histórico não abriu", "O arquivo estava danificado e foi guardado à parte. O Pipa começou um histórico novo.");
@@ -129,10 +131,17 @@ function start() {
   if (process.argv.includes(UPDATED)) say("info", "Pipa atualizado", `Agora é a versão ${app.getVersion()}.`);
 }
 
-/** A notice from Windows. A click opens the board, where `change` says. */
+/** A notice from Windows. A click opens the board, where `change` says. Windows shows only
+    the last one, so each waits for the one before. */
+let free = 0;
 function say(iconType, title, content, change = {}) {
-  clicked = change;
-  tray.displayBalloon({ iconType, title, content });
+  const at = Math.max(Date.now(), free);
+  free = at + 8e3;
+  setTimeout(() => {
+    if (tray.isDestroyed()) return;
+    clicked = change;
+    tray.displayBalloon({ iconType, title, content });
+  }, at - Date.now());
 }
 
 // The history ----------------------------------------------------------------
@@ -159,7 +168,7 @@ function tidy() {
 /** `cache`, `history` or `all`, which starts Pipa again as if new. */
 async function erase(what) {
   if (what === "cache") await clearCache(DATA, session.defaultSession);
-  if (what === "history") eraseBefore(Date.now());
+  if (what === "history") { eraseBefore(Date.now()); alerts.forget(); }
   if (what !== "all") return true;
   autostart(false);
   quitting = true;
@@ -211,9 +220,10 @@ function save(change) {
   if (change.updates) look();
   if (change.keep !== undefined) tidy();
   if (change.parental) categories.go();
-  // Whoever changes the goals is looking at them: no need to tell.
+  // Whoever changes the goals or the alerts is looking at them: no need to tell.
   if (change.goals || change.useful || change.parental) goals.go(true);
   if (change.goals || change.useful || change.freed || change.parental !== undefined) goals.act();
+  if (["parental", "topics", "muted", "words", "sudden"].some((k) => change[k])) alerts.go(true);
   if (change.cover !== undefined && alive(board)) board.setFullScreen(prefs.now.cover);
   if (pinned && !prefs.now.pinned) place();
   shell();
@@ -421,6 +431,7 @@ async function stop() {
   shorts.end();
   categories.end();
   goals.end();
+  alerts.end();
   await engine.end();
   history.close();
 }

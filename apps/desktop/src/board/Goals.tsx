@@ -78,7 +78,7 @@ export function Goals({ p, shell, edit }: PageProps & { edit: (g: Goal) => void 
         />
       </section> : <Empty compact title="O funil aparece com duas metas ou mais" description="Junte um limite de tempo com um de horário, de repetição ou de conteúdo educativo." />}
       <Rows>
-        <Setting name="Avisar pelo Windows" about="Uma vez ao chegar perto do limite e outra ao passar. O aviso aparece neste computador, não na TV."><Switch aria-label="Avisar pelo Windows" checked={shell.notices} onCheckedChange={(notices: boolean) => window.pipa.save({ notices })} /></Setting>
+        <Setting name="Avisar pelo Windows" about="Uma vez ao chegar perto do limite e outra ao passar. Vale também para os alertas, e aparece neste computador, não na TV."><Switch aria-label="Avisar pelo Windows" checked={shell.notices} onCheckedChange={(notices: boolean) => window.pipa.save({ notices })} /></Setting>
         <Setting name="Canais educativos" about={`${useful.length ? marked : "Nenhum canal marcado"}. ${key}`}><Button variant="outline" onClick={() => setMarking(true)}>Escolher</Button></Setting>
       </Rows>
       <UsefulChannels p={p} shell={shell} open={marking} close={() => setMarking(false)} />

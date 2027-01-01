@@ -1,6 +1,7 @@
 import { useOnlineStatus } from "@antoniobsilva/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Reach, Span } from "./habits";
+import type { Watch } from "./alerts";
 import type { Goal } from "./goals";
 import type { Metric } from "./metrics";
 import { type Entry, type Format, merge } from "./stats";
@@ -16,7 +17,7 @@ type Line = News | Linked | { kind: "history"; entries: Entry[] } | { kind: "vie
 
 export type Page = "home" | "videos" | "rules" | "tvs" | "parental" | "settings";
 /** What is kept from one start to the next. */
-export interface Prefs {
+export interface Prefs extends Watch {
   original: boolean; dark: boolean; radius: "sharp" | "subtle" | "soft"; motion: "full" | "reduced" | "none"; pinned: boolean;
   density: "compact" | "default" | "comfortable"; text: "default" | "large" | "larger"; contrast: "default" | "more";
   /** `sub` is the open TV, or the screen inside the settings. */
@@ -25,6 +26,7 @@ export interface Prefs {
   seen: Reach | ""; since: Span;
   /** The parental page is on. */ parental: boolean; /** Its period. */ span: Span; metrics: Metric[]; /** From one hour to another, as agreed at home. */ agreed: [number, number] | null;
   goals: Goal[]; /** The channels that count as educational. */ useful: string[]; /** Windows tells when a goal is near or over. */ notices: boolean; /** Until when each goal lets the TVs go. */ freed: Record<string, number>;
+  /** Alerts about a day far from the usual; those of words are in `Watch`. */ sudden: boolean;
 }
 export interface Shell extends Prefs { open: boolean; leaving: boolean; /** null: only the packaged program can start with Windows. */ autostart: boolean | null; version: string; /** null: only the packaged program updates itself. */ fresh: Fresh | null; /** How the key for the categories is doing. */ key: "none" | "looking" | "ok" | "bad" | "refused" | "offline" | "unsaved"; /** The goals that pause something now. */ holding: string[] }
 /** The search for a new version, from the request until it is ready. */

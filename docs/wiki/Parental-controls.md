@@ -2,7 +2,7 @@
 
 An optional page with how the watching goes, not only how much. It is off until you turn on **Configurações > Controle parental** (Settings > Parental controls). It reads the history Pipa already keeps, and turning it off erases nothing.
 
-Everything there counts what played on the YouTube of the linked TVs, with the computer on. It measures and tells, and a goal can also [pause the TV](#goals-that-pause-the-tv). To block a video or a channel, use the [rules](Rules-and-master-switch.md).
+Everything there counts what played on the YouTube of the linked TVs, with the computer on. It measures and [tells](#alerts), and a goal can also [pause the TV](#goals-that-pause-the-tv). To block a video or a channel, use the [rules](Rules-and-master-switch.md).
 
 ## Overview
 
@@ -61,6 +61,24 @@ Each goal has its own switch, **Pausar a TV**, off by default.
 - **The kids profile** is paused through the TV's remote, which needs [its permission](Kids-profile.md).
 - **Shorts and categories** are known some seconds after the video starts, so the start of it may play.
 - **Conteúdo educativo** needs a marked channel or the key below to have how to tell.
+
+## Alerts
+
+The **Alertas** tab lists what may be worth a talk. Everything is off until you turn it on, and nothing there acts on the TV: open a video in the list to block it or its channel.
+
+- **Palavras sensíveis** (Sensitive words) looks for words in the title of the video and in the name of the channel. Only whole words count, accents and capitals do not matter, and the plural in "s" is found too.
+- **Escolher** (Choose) opens the list. Turn a topic on or off, remove a word or add your own.
+- **Mudança brusca** (Abrupt change) compares each day with the 28 before it, for each profile of each TV. Weekdays are compared with weekdays and weekends with weekends. It needs 4 such days in the history.
+
+| Change | When it counts |
+| --- | --- |
+| **Bem mais tela que o costume** (Much more screen time) | At least twice the usual time, and 45 minutes more |
+| **Tela em um horário fora do costume** (A strange hour) | 10 minutes or more in an hour never used on those days, nor the hours beside it |
+| **Quase tudo em canais novos** (Mostly new channels) | 45 minutes or more, and 60% of the day, in channels not seen in 28 days, when that is not common |
+
+- **The suggested list is Pipa's, not an official one.** We found no national list of words. The topics come close to those of the Brazilian age rating (violence, sex and drugs), plus dangerous dares, self-harm and betting.
+- **A word is only a hint.** A harmless video may have one of them, and an improper one may have none.
+- **The notice comes from Windows, on this computer**, with the same switch as the goals, **Avisar pelo Windows**. Each video tells once, and words that come within 10 minutes go together. The same kind of change tells again only after 7 days. What Pipa already blocked does not notify, but appears in the list.
 
 ## What it cannot know
 

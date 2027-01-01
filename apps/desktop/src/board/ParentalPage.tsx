@@ -11,6 +11,7 @@ import { byChannel, byHour, cut, dayName, dayOf, hourOf, only, spell, spellShort
 import type { PageProps } from "./Board";
 import { Figure, Figures, Hours, percent, Reached } from "./Charts";
 import { ProfilePick, SpanPick } from "./Filters";
+import { Alerts } from "./Alerts";
 import { GoalEditor, Goals, newGoal } from "./Goals";
 import { Grid, Notice, PageLayout, Section, Setting, TabPages } from "./Layout";
 import { VideoCell } from "./VideoCell";
@@ -24,19 +25,20 @@ export function ParentalPage(props: PageProps) {
   const { shell } = props;
   const [picking, setPicking] = useState(false);
   const [goal, setGoal] = useState<Goal | null>(null);
-  const tab = shell.sub === "goals" ? "goals" : "overview";
+  const tab = shell.sub === "goals" || shell.sub === "alerts" ? shell.sub : "overview";
   return (
     <PageLayout
-      name="Controle parental" about={tab === "goals" ? "O que foi combinado em casa e como está indo." : `Como o YouTube das TVs foi usado ${MEANS[shell.span]}.`}
+      name="Controle parental" about={tab === "goals" ? "O que foi combinado em casa e como está indo." : tab === "alerts" ? `O que pode merecer uma conversa, ${MEANS[shell.span]}.` : `Como o YouTube das TVs foi usado ${MEANS[shell.span]}.`}
       controls={tab === "goals" ? <Button size="sm" leadingIcon={<PlusIcon className="size-4" />} onClick={() => setGoal(newGoal())}>Nova meta</Button> : <>
         <ProfilePick shell={shell} />
         <SpanPick shell={shell} />
-        <Button variant="outline" size="sm" leadingIcon={<ChecklistIcon className="size-4" />} onClick={() => setPicking(true)}>Escolher métricas</Button>
+        {tab === "overview" && <Button variant="outline" size="sm" leadingIcon={<ChecklistIcon className="size-4" />} onClick={() => setPicking(true)}>Escolher métricas</Button>}
       </>}
     >
       <TabPages value={tab} onChange={(id) => go("parental", id)} tabs={[
         { id: "overview", name: "Visão geral", body: <Overview {...props} /> },
         { id: "goals", name: "Metas", body: <Goals {...props} edit={setGoal} /> },
+        { id: "alerts", name: "Alertas", body: <Alerts {...props} /> },
       ]} />
       <MetricPicker shell={shell} open={picking} close={() => setPicking(false)} />
       {goal && <GoalEditor key={goal.id} p={props.p} shell={shell} goal={goal} close={() => setGoal(null)} />}

@@ -10,7 +10,10 @@ const hour = (v) => Number.isInteger(v) && v >= 0 && v < 24;
 const METRICS = ["reach", "hours", "sessions", "tvs", "channels", "newcomers", "categories", "pace", "repeated", "stopped"];
 /** The same names as in `src/goals.ts`. */
 const GOALS = ["day", "week", "shorts", "night", "pause", "useful", "again"];
+/** The same names as in `src/alerts.ts`. */
+const TOPICS = ["violence", "sex", "drugs", "dares", "harm", "bets"];
 const short = (v) => typeof v === "string" && v.length < 100;
+const words = (v) => Array.isArray(v) && v.length <= 300 && v.every((w) => short(w) && w.trim() !== "");
 const goal = (g) => short(g?.id) && g.id !== "" && GOALS.includes(g.kind) && Number.isInteger(g.amount) && g.amount > 0 && g.amount <= 10080 && short(g.tv) && ["", "kids", "normal"].includes(g.profile) && [undefined, true, false].includes(g.acts);
 const KNOWN = {
   original: [false, flag], dark: [false, flag], radius: ["soft", one("sharp", "subtle", "soft")], motion: ["full", one("full", "reduced", "none")],
@@ -33,6 +36,10 @@ const KNOWN = {
   // Until when each goal lets the TVs go.
   freed: [{}, (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(number)],
   warned: [{}, (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(short)],
+  // The alerts: topics of sensitive words, words of them left out, the person's own, days far
+  // from the usual, and when it told about each.
+  topics: [[], (v) => Array.isArray(v) && v.every((t) => TOPICS.includes(t))], muted: [[], words], words: [[], words], sudden: [false, flag],
+  alerted: [{}, (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(number)],
   pinned: [false, flag], at: [null, (v) => v === null || (number(v?.right) && number(v?.bottom))],
   board: [null, (v) => v === null || ["x", "y", "width", "height"].every((k) => number(v?.[k]))], full: [false, flag],
   // Already knows that closing is not quitting.

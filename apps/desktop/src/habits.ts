@@ -122,7 +122,8 @@ export function repeated(all: Entry[], least = AGAIN) {
 }
 
 const EMPTY_WORDS = new Set("para pelo pela pelos pelas como com sem mais menos muito muita todo toda todos todas essa esse isso esta este isto aquele aquela quando onde quem qual quais porque sobre entre depois antes agora ainda tambem voce voces dele dela deles delas nosso nossa minha meus seus suas nunca sempre cada outro outra outros outras foram fazer fica ficou tudo nada numa umas uns video videos short shorts parte episodio completo completa oficial official novo nova the and with from this that your you for".split(" "));
-const plain = (word: string) => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** Without accents or capitals. */
+export const plain = (word: string) => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** The words most videos have in their titles. */
 export function themes(all: Entry[], most = 14) {

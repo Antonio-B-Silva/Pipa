@@ -32,7 +32,7 @@ Nobody asks "did anything change?" over and over. Each part tells the next:
 
 The engine still looks at its files every 5 seconds, because a TV that went quiet says nothing. Each TV's rules are read again when it speaks or, at most, every 10 seconds, and every 2 in the first 15 of a video. No news in that time is normal; after a minute of silence the session is opened again, in case it was lost.
 
-`shorts.cjs` listens to the history and asks YouTube, one video at a time, whether it is a Short. `categories.cjs` does the same for category and length, 50 at a time, if there is a key. `goals.cjs` measures the goals, asks Windows to tell about them and sends the engine the list of what to hold: a TV, a profile, a video, or all of them. The engine only obeys the list, which it empties when it starts and when it ends. Its sums are `src/goals.ts`, the same file the screen uses, which the build also compiles to `dist/main`.
+`shorts.cjs` listens to the history and asks YouTube, one video at a time, whether it is a Short. `categories.cjs` does the same for category and length, 50 at a time, if there is a key. `goals.cjs` measures the goals, asks Windows to tell about them and sends the engine the list of what to hold: a TV, a profile, a video, or all of them. The engine only obeys the list, which it empties when it starts and when it ends. `alerts.cjs` looks for sensitive words and for days far from the usual, and only tells. Their sums are `src/goals.ts` and `src/alerts.ts`, the same files the screen uses, which the build also compiles to `dist/main`.
 
 ## Data
 

@@ -48,6 +48,7 @@ Limiting YouTube on a TV usually depends on the account or profile open on it. P
 - Shorts and videos told apart, with how much of each was watched.
 - Optional [parental controls](docs/wiki/Parental-controls.md): sessions, agreed hours, new channels, pace and more.
 - [Goals](docs/wiki/Parental-controls.md#goals) agreed at home, such as an hour a day or 30% educational, with progress, a notice from Windows and, if you turn it on, a pause on the TV.
+- [Alerts](docs/wiki/Parental-controls.md#alerts) about sensitive words in the titles and about days far from the usual.
 - You choose how long the history stays, and can erase it or start over.
 - Rules per channel and per video: allow, block or swap for another video.
 - One TV or all of them, from the picker at the top of the sidebar.
@@ -105,6 +106,8 @@ Pipa is made for Samsung TVs and monitors, the only ones it was tested on. Linki
 | ![Parental controls with the flow from Shorts and videos to how much of each was watched](docs/screenshots/parental.png) | ![Settings in tabs, with how long the history stays and the ways to erase it](docs/screenshots/settings.png) |
 | **Goals** | **How much followed them** |
 | ![Goals with a progress bar, what is left and how the last 7 days went](docs/screenshots/goals.png) | ![Funnel from the time watched to the time within the hours, the limit, without repeats and educational](docs/screenshots/funnel.png) |
+| **Alerts** | **Sensitive words** |
+| ![Alerts with the videos that have a sensitive word, which word it was and how many times each played](docs/screenshots/alerts.png) | ![Suggested words by topic, each of which can be removed, and a field for your own](docs/screenshots/words.png) |
 | **Dark theme** | **Magenta colors** |
 | ![Dashboard in the dark theme](docs/screenshots/home-dark.png) | ![Dashboard in Magenta](docs/screenshots/home-magenta.png) |
 
@@ -171,6 +174,7 @@ The same checks run on every change. A `v*` tag on `main` tests, builds and publ
 | Searching the network and linking without a code | Tested with a simulated TV; a real one is still missing |
 | Blocking, swapping and master switch in the dashboard | Tested with simulated data; a real TV is still missing |
 | Goals, their notices and the pause on the TV | Tested with a simulated TV; a real one is still missing |
+| Alerts and their notices | Tested with simulated data; a real TV is still missing |
 | Swapping a video in the kids profile | Not possible: the TV only accepts play and pause |
 
 Pipa pauses or swaps after the video starts, so the first seconds may play. It is a helping hand and does not replace an adult being there. See the [roadmap](docs/wiki/Roadmap.md).

@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.8.0 (not published yet)
+
+- Alerts, a new tab of the parental controls, off until you turn them on. They tell and block nothing.
+- Sensitive words in the title or in the name of the channel. Pipa suggests 73, in six topics, and each can be removed. You can also add your own.
+- Abrupt changes: twice the usual time, an hour when the TV is not usually on, or almost only new channels. Each profile of each TV is compared with its own last 28 days.
+- Alerts use the same notices from Windows as the goals. Notices that come together now appear one after the other. Before, only the last one could be seen.
+
 ## 0.7.0 (2026-12-31)
 
 - Goals can pause the TV. Each has its own switch, off by default: the time is over, the Shorts cap, the hour before bed, a 10 minute break, a repeated video, or anything that is not educational while the educational part is missing.
