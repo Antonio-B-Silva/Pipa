@@ -4,7 +4,7 @@ Pipa has no account, no server of its own, no telemetry and no ads. Nobody who w
 
 ## What stays on your computer
 
-The `data` folder keeps the history (title, channel, link, time, minutes watched and profile), whether each video is a Short, its category and length, the thumbnails, the rules, the goals, the alerts with your own words, the preferences, the permissions of the TVs and, if you add one, your YouTube key, encrypted by Windows. The installed version keeps it in `%APPDATA%\Pipa\data`, and the portable version, beside the program. The history stays for as long as you choose, or until you erase it, in **Configurações > Dados** (Settings > Data). The uninstaller asks whether to erase it too.
+The `data` folder keeps the history (title, channel, link, time, minutes watched and profile), whether each video is a Short, its category and length, the thumbnails, the rules, the goals, the alerts with your own words, the preferences, the permissions of the TVs and, if you add one, your YouTube key, encrypted by Windows. The installed version keeps it in `%APPDATA%\Pipa\data`, and the portable version, beside the program. The history stays for as long as you choose, or until you erase it, in **Configurações > Dados** (Settings > Data). The uninstaller asks whether to erase it too. Reports are saved only when you ask, where you pick. They are yours from then on: neither Pipa nor its uninstaller erases them.
 
 The history is about whoever watches the TV, children included. Tell the people at home that it exists.
 

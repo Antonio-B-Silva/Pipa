@@ -104,3 +104,10 @@ html[data-window="card"] {
   height: 100%;
   overflow: hidden;
 }
+
+/* The report is for paper: white, whatever the theme. */
+[data-window="report"][data-brand],
+[data-window="report"] {
+  --as-background: #FFFFFF;
+  --as-card: #FFFFFF;
+}

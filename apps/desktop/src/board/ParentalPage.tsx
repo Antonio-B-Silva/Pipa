@@ -13,6 +13,7 @@ import { Figure, Figures, Hours, percent, Reached } from "./Charts";
 import { ProfilePick, SpanPick } from "./Filters";
 import { Alerts } from "./Alerts";
 import { GoalEditor, Goals, newGoal } from "./Goals";
+import { FIRST_CHOICE, PeriodPick, Reports } from "./Reports";
 import { Grid, Notice, PageLayout, Section, Setting, TabPages } from "./Layout";
 import { VideoCell } from "./VideoCell";
 
@@ -25,13 +26,14 @@ export function ParentalPage(props: PageProps) {
   const { shell } = props;
   const [picking, setPicking] = useState(false);
   const [goal, setGoal] = useState<Goal | null>(null);
-  const tab = shell.sub === "goals" || shell.sub === "alerts" ? shell.sub : "overview";
+  const [choice, setChoice] = useState(FIRST_CHOICE);
+  const tab = ["goals", "alerts", "reports"].find((id) => id === shell.sub) ?? "overview";
   return (
     <PageLayout
-      name="Controle parental" about={tab === "goals" ? "O que foi combinado em casa e como está indo." : tab === "alerts" ? `O que pode merecer uma conversa, ${MEANS[shell.span]}.` : `Como o YouTube das TVs foi usado ${MEANS[shell.span]}.`}
+      name="Controle parental" about={tab === "goals" ? "O que foi combinado em casa e como está indo." : tab === "reports" ? "O que foi visto, para ler, imprimir ou abrir em uma planilha." : tab === "alerts" ? `O que pode merecer uma conversa, ${MEANS[shell.span]}.` : `Como o YouTube das TVs foi usado ${MEANS[shell.span]}.`}
       controls={tab === "goals" ? <Button size="sm" leadingIcon={<PlusIcon className="size-4" />} onClick={() => setGoal(newGoal())}>Nova meta</Button> : <>
         <ProfilePick shell={shell} />
-        <SpanPick shell={shell} />
+        {tab === "reports" ? <PeriodPick value={choice.period} onChange={(period) => setChoice({ ...choice, period })} /> : <SpanPick shell={shell} />}
         {tab === "overview" && <Button variant="outline" size="sm" leadingIcon={<ChecklistIcon className="size-4" />} onClick={() => setPicking(true)}>Escolher métricas</Button>}
       </>}
     >
@@ -39,6 +41,7 @@ export function ParentalPage(props: PageProps) {
         { id: "overview", name: "Visão geral", body: <Overview {...props} /> },
         { id: "goals", name: "Metas", body: <Goals {...props} edit={setGoal} /> },
         { id: "alerts", name: "Alertas", body: <Alerts {...props} /> },
+        { id: "reports", name: "Relatórios", body: <Reports {...props} choice={choice} choose={setChoice} /> },
       ]} />
       <MetricPicker shell={shell} open={picking} close={() => setPicking(false)} />
       {goal && <GoalEditor key={goal.id} p={props.p} shell={shell} goal={goal} close={() => setGoal(null)} />}

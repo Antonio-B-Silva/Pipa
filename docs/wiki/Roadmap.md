@@ -14,7 +14,6 @@ What is done is in the [changelog](../../CHANGELOG.md). To suggest something, op
 
 ## Next
 
-- Reports in PDF and CSV, per TV and period, with the goals.
 - Digital signature, for the program and its updates.
 - Translation, starting with English and Portuguese.
 - A "Let's watch something else?" page on the TV when something is blocked.

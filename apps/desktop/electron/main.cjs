@@ -1,6 +1,6 @@
 // Pipa on Windows: the tray card and the board. Engine.exe is the one that talks to the
 // TVs.
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeTheme, net, protocol, safeStorage, screen, session } = require("electron");
+const { app, BrowserWindow, dialog, Menu, Tray, ipcMain, nativeTheme, net, protocol, safeStorage, screen, session, shell: windows } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -14,6 +14,7 @@ const { picture } = require("./thumbnails.cjs");
 const { Engine } = require("./engine.cjs");
 const { History, since } = require("./history.cjs");
 const { Prefs } = require("./prefs.cjs");
+const { Reports } = require("./reports.cjs");
 const { ask, Shorts } = require("./shorts.cjs");
 const { Updates } = require("./updates.cjs");
 
@@ -35,6 +36,8 @@ const QUIET = "--tray";
 const UPDATED = "--updated";
 // The installer asks the running Pipa to quit.
 const LEAVE = "--quit";
+/** A4 at 96 points, without the margins. */
+const PAPER = { width: 698, height: 1000 };
 const LOOK_MS = 6 * 3600e3;
 const TIDY_MS = 3600e3;
 // If the screen never says it is drawn, the board appears anyway.
@@ -56,7 +59,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "pipa", privileges: { standard: 
 if (!app.requestSingleInstanceLock() || process.argv.includes(LEAVE)) app.quit();
 else app.whenReady().then(start);
 
-let win, board, tray, engine, history, shorts, categories, goals, alerts, prefs, grabbed, versions;
+let win, board, tray, engine, history, shorts, categories, goals, alerts, reports, prefs, grabbed, versions;
 let size = { width: 344, height: 420 };
 let at = null;
 let closedAt = 0;
@@ -121,6 +124,7 @@ function start() {
   // The same sums as the screen, built by vite.
   goals = new Goals({ history, prefs, sums: require("../dist/main/goals.js"), tell: (n) => say("info", n.title, n.content, { page: "parental", sub: "goals" }), stop: (holds) => engine.hold(holds), changed: shell });
   alerts = new Alerts({ history, prefs, sums: require("../dist/main/alerts.js"), tell: (n) => say("info", n.title, n.content, { page: "parental", sub: "alerts" }) });
+  reports = new Reports({ where, open: () => page("report", { ...PAPER, skipTaskbar: true }) });
   tidy();
   setInterval(tidy, TIDY_MS);
   if (history.damaged) say("warning", "O histórico não abriu", "O arquivo estava danificado e foi guardado à parte. O Pipa começou um histórico novo.");
@@ -249,6 +253,15 @@ function tellOnce() {
   if (prefs.now.told) return;
   save({ told: true });
   say("info", "O Pipa continua ligado", "Ele segue acompanhando as TVs em segundo plano. Para abrir de novo ou sair, use a Rabiola ao lado do relógio.");
+}
+
+// Reports --------------------------------------------------------------------
+
+/** Where a file goes, or null. */
+async function where({ name, filters }) {
+  const how = { title: "Salvar relatório", defaultPath: path.join(app.getPath("documents"), name), filters };
+  const { canceled, filePath } = alive(board) ? await dialog.showSaveDialog(board, how) : await dialog.showSaveDialog(how);
+  return canceled ? null : filePath;
 }
 
 // The board ------------------------------------------------------------------
@@ -389,6 +402,12 @@ answer("join", async ({ tv, ip }) => {
   return !!screen_id && engine.ask({ act: "screen", tv, screen_id });
 });
 answer("erase", erase);
+answer("export", (file) => reports.save(file ?? {}));
+on("reveal", () => { if (reports.saved) windows.showItemInFolder(reports.saved); });
+// Only the window of the report being made hears about it.
+const sheetOf = (e) => (reports?.sheet?.window && alive(reports.sheet.window) && e.sender === reports.sheet.window.webContents ? reports.sheet : null);
+ipcMain.handle("sheet", (e) => { const sheet = sheetOf(e); return sheet && { job: sheet.job, past: history.all(), prefs: prefs.now, now: Date.now() }; });
+ipcMain.on("printed", (e) => sheetOf(e)?.go());
 answer("key", (key) => categories.use(key));
 on("save", save);
 on("autostart", (yes) => { autostart(yes === true); shell(); });

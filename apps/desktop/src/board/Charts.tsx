@@ -6,8 +6,8 @@ import { Duration } from "../shared";
 import { type Entry, spell, total } from "../stats";
 import { Section } from "./Layout";
 
-const WEEK = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
-const HOURS = Array.from({ length: 24 }, (_, h) => `${h}h`);
+export const WEEK = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+export const HOURS = Array.from({ length: 24 }, (_, h) => `${h}h`);
 export const minutes = (ms: number) => Math.floor(ms / 6e4);
 export const percent = (part: number) => (part > 0 && part < 0.01 ? "menos de 1%" : `${Math.round(part * 100)}%`);
 /** Every row of numbers comes out full, however many there are. */

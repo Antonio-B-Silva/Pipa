@@ -80,6 +80,24 @@ The **Alertas** tab lists what may be worth a talk. Everything is off until you 
 - **A word is only a hint.** A harmless video may have one of them, and an improper one may have none.
 - **The notice comes from Windows, on this computer**, with the same switch as the goals, **Avisar pelo Windows**. Each video tells once, and words that come within 10 minutes go together. The same kind of change tells again only after 7 days. What Pipa already blocked does not notify, but appears in the list.
 
+## Reports
+
+The **Relatórios** tab takes what Pipa knows out of it, in files you keep. Pick the TV in the sidebar, and the profile and the period at the top. Weeks start on Monday.
+
+| File | What is in it |
+| --- | --- |
+| **PDF** | Screen time, time per day, hours, the 10 most watched channels, the goals and the alerts. **Lista de vídeos no PDF** (List of videos) adds every video, which makes many pages in long periods |
+| **Planilha dos vídeos** (Videos, CSV) | One line for each time a video played: date, time, TV, profile, title, channel, format, minutes, category, what Pipa did and the link |
+| **Planilha das metas** (Goals, CSV) | One line for each day or week of each goal: what was agreed, what was measured and whether it was kept |
+
+- **The preview** below the options is what goes in the PDF, with a short list of videos.
+- **Past days are measured by the goals of today.** Pipa does not keep the goals you had before.
+- **A goal keeps its own reach.** One for every TV still adds them all up in the report of a single TV.
+- **A week counts in the period where it ends.** The day or week still going on only counts when its limit was already passed.
+- **The spreadsheets** use semicolons and decimal commas, as Excel in Portuguese expects. A title that starts like a formula gets an apostrophe before it, so that it does not run.
+- **The history may be shorter than the period**, and the tab says so. See how long it stays in **Configurações > Dados** (Settings > Data).
+- **Each file shows what was watched at home.** Pipa sends it nowhere, and erasing the history does not erase the files you saved.
+
 ## What it cannot know
 
 - **What was searched.** The TV does not tell.

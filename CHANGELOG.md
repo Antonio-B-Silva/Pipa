@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 0.9.0 (not published yet)
+
+- Reports, a new tab of the parental controls. Pick the TV, the profile and the period: today, this week or month, the last ones, 7, 30 or 90 days, or the whole history.
+- A PDF to read or print, with the time per day, the hours, the channels, how each goal went and the alerts. The list of videos is optional. The tab shows it before you save.
+- Two spreadsheets in CSV: one line for each time a video played, and one for each day or week of each goal.
+- Pipa asks where to save each file, and sends nothing anywhere.
+
 ## 0.8.0 (2026-12-31)
 
 - Alerts, a new tab of the parental controls, off until you turn them on. They tell and block nothing.

@@ -46,14 +46,14 @@ export const amountOf = (kind: Kind, amount: number) =>
   kind === "night" ? timeOfDay(amount) : kind === "useful" ? `${amount}%` : kind === "again" ? times(amount) : spell(amount * MINUTE);
 
 export const scopeOf = (g: Goal) => `${{ "": "Todos os perfis", kids: "Perfil infantil", normal: "Perfil normal" }[g.profile]}, ${g.tv ? `TV ${g.tv}` : "todas as TVs"}`;
-const fits = (g: Goal, e: Entry) => (!g.tv || e.tv === g.tv) && (!g.profile || e.profile === g.profile);
+const fits = (g: Goal, e: Pick<Entry, "tv" | "profile">) => (!g.tv || e.tv === g.tv) && (!g.profile || e.profile === g.profile);
 export const isUseful = (e: Pick<Entry, "category" | "channel_id">, channels: string[]) => USEFUL.has(e.category ?? 0) || channels.includes(e.channel_id);
 
 /** The time watched between two moments. */
 const during = (all: Entry[], from: number, to: number) =>
   all.reduce((sum, e) => sum + Math.max(0, Math.min(e.started_ms + e.watched_ms, to) - Math.max(e.started_ms, from)), 0);
 /** Monday of that day's week. */
-const mondayOf = (day: number) => day - ((dateOf(day).getDay() + 6) % 7);
+export const mondayOf = (day: number) => day - ((dateOf(day).getDay() + 6) % 7);
 
 export function measure(g: Goal, all: Entry[], now: number, channels: string[]): Progress {
   const mine = all.filter((e) => fits(g, e));
@@ -104,20 +104,37 @@ export function measure(g: Goal, all: Entry[], now: number, channels: string[]):
   }
 }
 
+const weekly = (g: Goal) => g.kind === "week" || g.kind === "useful";
+/** A goal in one day or week of the past. */
+export interface Round { first: number; last: number; value: number; kept: boolean; /** Not over yet: it may still change. */ going: boolean }
+
+/** A goal in each day with something watched, or in each week that ends in these days or
+    still goes on. It measures the past by the goal as it is now. */
+export function rounds(g: Goal, all: Entry[], first: number, last: number, now: number, channels: string[]): Round[] {
+  const days = Map.groupBy(all.filter((e) => fits(g, e)), (e) => dayOf(e.started_ms));
+  const today = dayOf(now), long = weekly(g) ? 7 : 1;
+  const out: Round[] = [];
+  for (let day = long === 7 ? mondayOf(first) : first; day <= Math.min(last, today); day += long) {
+    const end = day + long - 1;
+    if (end > last && end < today) continue;
+    const near = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => days.get(from + i) ?? []).flat();
+    if (!near(day, end).length) continue;
+    // A night only ends in the next morning.
+    const close = +dateOf(end + 1) + (g.kind === "night" ? MORNING * MINUTE : 0) - 1;
+    // What started the day before may cross midnight.
+    const { value, state } = measure(g, near(day - 1, end + 1), g.kind === "night" ? close : Math.min(close, now), channels);
+    out.push({ first: day, last: end, value, kept: g.kind === "useful" ? state === "met" : state !== "over", going: close >= now });
+  }
+  return out;
+}
+
 /** On how many of the last 7 days with something watched a daily goal was kept. null for
     those of the whole week. */
 export function keptOf(g: Goal, all: Entry[], now: number) {
-  if (g.kind === "week" || g.kind === "useful") return null;
+  if (weekly(g)) return null;
   const today = dayOf(now);
-  const mine = all.filter((e) => fits(g, e) && e.started_ms >= +dateOf(today - 8));
-  let days = 0, kept = 0;
-  for (let day = today - 7; day < today; day++) {
-    if (!mine.some((e) => dayOf(e.started_ms) === day)) continue;
-    days += 1;
-    // A night only ends in the next morning.
-    if (measure(g, mine, +dateOf(day + 1) + (g.kind === "night" ? MORNING * MINUTE : 0) - 1, []).state !== "over") kept += 1;
-  }
-  return { kept, days };
+  const list = rounds(g, all, today - 7, today - 1, now, []);
+  return { kept: list.filter((r) => r.kept).length, days: list.length };
 }
 
 /** Where a goal stands, in words. */
